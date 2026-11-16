@@ -1174,7 +1174,10 @@ private fun AdaptiveGameContent(
     boardModifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier) {
-        val useSideBySideLayout = maxWidth >= 600.dp || maxWidth > maxHeight
+        // Landscape puts the keypad beside the board; portrait (including tablets) stacks it below.
+        val useSideBySideLayout = maxWidth > maxHeight
+        // In a tall, wide portrait window a full-width board would squeeze the keypad.
+        val stackedBoardMaxWidth = (maxHeight - MinStackedKeypadHeight).coerceAtLeast(1.dp)
 
         if (useSideBySideLayout) {
             // A weighted child otherwise receives a fixed width, forcing its square board
@@ -1234,7 +1237,10 @@ private fun AdaptiveGameContent(
                 )
             }
         } else {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 GameBoard(
                     uiState = uiState,
                     boardConfig = boardConfig,
@@ -1247,6 +1253,7 @@ private fun AdaptiveGameContent(
                     // makes the full-size board line up exactly with the saved-game thumbnail
                     // during a predictive-back container transform.
                     modifier = Modifier
+                        .widthIn(max = stackedBoardMaxWidth)
                         .fillMaxWidth()
                         .padding(
                             start = 16.dp,
@@ -1514,3 +1521,6 @@ private fun CompletedGame(elapsedTime: String) {
         )
     }
 }
+
+/** Room the stacked (portrait) layout keeps for the keypad below the board. */
+private val MinStackedKeypadHeight = 280.dp
