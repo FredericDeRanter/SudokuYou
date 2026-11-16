@@ -270,6 +270,7 @@
     <string name="game_erase">删除</string>
     <string name="game_note_mode">候选数模式</string>
     <string name="game_auto_candidates">填入所有候选数</string>
+    <string name="game_clear_notes">清除所有笔记</string>
     <string name="game_clear_selection">清除选择</string>
     <string name="game_candidate_present">已有候选数</string>
     <string name="game_alternate_note_mode_action">使用相反的笔记状态</string>

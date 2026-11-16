@@ -20,6 +20,7 @@ import com.galaxyrio.sudokusolver.domain.model.AdvancedNoteEndpoint
 import com.galaxyrio.sudokusolver.domain.model.AdvancedNoteLine
 import com.galaxyrio.sudokusolver.domain.model.AdvancedNoteLineStyle
 import com.galaxyrio.sudokusolver.domain.model.AdvancedNotes
+import com.galaxyrio.sudokusolver.domain.model.Cell
 import com.galaxyrio.sudokusolver.domain.model.Difficulty
 import com.galaxyrio.sudokusolver.domain.model.SavedGame
 import com.galaxyrio.sudokusolver.domain.model.Sudoku
@@ -134,6 +135,10 @@ data class GameUiState(
         } else {
             emptySet()
         }
+
+    /** True when any open cell has pencil marks (including an explicitly emptied candidate set). */
+    val hasNotes: Boolean
+        get() = sudoku.cells.any { !it.isSolved() && it.isCandidateSetExplicit }
 
     val areHintDetailsVisible: Boolean
         get() = showHintDetails || isHintDetailsRevealed
@@ -602,6 +607,19 @@ class GameViewModel(
         }
         persistCurrentGame()
         startTimerIfNeeded()
+    }
+
+    /** Removes every pencil mark from the board in a single undoable step; placed digits stay. */
+    fun clearAllNotes() {
+        val state = mutableUiState.value
+        if (state.isLoading || state.hasLoadError || state.isComplete || !state.hasNotes) return
+        updateSudoku(
+            Sudoku(
+                state.sudoku.cells.map { cell ->
+                    if (cell.isSolved()) cell else Cell()
+                }
+            )
+        )
     }
 
     fun fillCandidates() {

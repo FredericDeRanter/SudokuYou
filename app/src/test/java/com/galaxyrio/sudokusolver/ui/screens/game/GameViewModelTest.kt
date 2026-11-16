@@ -1283,6 +1283,32 @@ class GameViewModelTest {
         assertTrue(state.keypadCompletedNumbers.isEmpty())
     }
 
+    @Test
+    fun clearAllNotesRemovesPencilMarksButKeepsDigitsAndIsUndoable() = runViewModelTest {
+        val cells = MutableList(Sudoku.CELL_COUNT) { Cell() }
+        cells[0] = Cell(value = 5, isFixed = true)
+        cells[1] = Cell(value = 3)
+        cells[2] = Cell(candidates = setOf(1, 2))
+        cells[3] = Cell(candidates = emptySet(), isCandidateSetExplicit = true)
+        val saved = SavedGame(id = 302, difficulty = Difficulty.EASY, sudoku = Sudoku(cells))
+        val viewModel = GameViewModel(FakeGameRepository(saved), null, saved.id)
+        advanceUntilIdle()
+        val before = viewModel.uiState.value.sudoku
+        assertTrue(viewModel.uiState.value.hasNotes)
+
+        viewModel.clearAllNotes()
+        val state = viewModel.uiState.value
+        assertFalse(state.hasNotes)
+        assertEquals(Cell(value = 5, isFixed = true), state.sudoku.getCell(0, 0))
+        assertEquals(Cell(value = 3), state.sudoku.getCell(0, 1))
+        assertEquals(Cell(), state.sudoku.getCell(0, 2))
+        assertEquals(Cell(), state.sudoku.getCell(0, 3))
+        assertTrue(state.canUndo)
+
+        viewModel.undo()
+        assertEquals(before, viewModel.uiState.value.sudoku)
+    }
+
     private fun quickWriteViewModel(): GameViewModel {
         val cells = MutableList(Sudoku.CELL_COUNT) { Cell() }
         cells[0] = Cell(value = 5, isFixed = true)

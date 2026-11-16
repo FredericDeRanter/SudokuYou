@@ -300,6 +300,7 @@ fun GameRoute(
             onErase = viewModel::eraseSelectedCell,
             onToggleNoteMode = viewModel::toggleNoteMode,
             onFillCandidates = viewModel::fillCandidates,
+            onClearNotes = viewModel::clearAllNotes,
             onDeleteDraft = viewModel::deleteAdvancedDraft,
             onExportOriginal = {
                 copyToClipboard(viewModel.exportOriginalText(), originalCopiedMessage)
@@ -362,9 +363,11 @@ fun GameRoute(
                         GameMenuItems(
                             isAdvancedMode = false,
                             hasAdvancedDraft = false,
+                            hasNotes = false,
                             gameActionsEnabled = true,
                             onToggleAdvancedMode = usageGuide::next,
                             onFillCandidates = {},
+                            onClearNotes = {},
                             onDeleteDraft = {},
                             onExportOriginal = {},
                             onExportCurrent = {},
@@ -448,6 +451,7 @@ fun GameScreen(
     onErase: () -> Unit,
     onToggleNoteMode: () -> Unit,
     onFillCandidates: () -> Unit,
+    onClearNotes: () -> Unit,
     onDeleteDraft: () -> Unit,
     onExportOriginal: () -> Unit,
     onExportCurrent: () -> Unit,
@@ -501,6 +505,7 @@ fun GameScreen(
                 onErase = onErase,
                 onToggleNoteMode = onToggleNoteMode,
                 onFillCandidates = onFillCandidates,
+                onClearNotes = onClearNotes,
                 onDeleteDraft = onDeleteDraft,
                 onExportOriginal = onExportOriginal,
                 onExportCurrent = onExportCurrent,
@@ -607,6 +612,7 @@ private fun GameScaffold(
     onErase: () -> Unit,
     onToggleNoteMode: () -> Unit,
     onFillCandidates: () -> Unit,
+    onClearNotes: () -> Unit,
     onDeleteDraft: () -> Unit,
     onExportOriginal: () -> Unit,
     onExportCurrent: () -> Unit,
@@ -642,10 +648,12 @@ private fun GameScaffold(
                         elapsedTime = formatElapsedTime(uiState.timeSpentSeconds),
                         isAdvancedMode = uiState.isAdvancedMode,
                         hasAdvancedDraft = uiState.hasAdvancedDraft,
+                        hasNotes = uiState.hasNotes,
                         gameActionsEnabled = !uiState.isComplete,
                         onBack = onBack,
                         onAdvancedModeChange = onAdvancedModeChange,
                         onFillCandidates = onFillCandidates,
+                        onClearNotes = onClearNotes,
                         onDeleteDraft = onDeleteDraft,
                         onExportOriginal = onExportOriginal,
                         onExportCurrent = onExportCurrent,
@@ -742,9 +750,11 @@ private fun GameScaffold(
 private fun GameMenuItems(
     isAdvancedMode: Boolean,
     hasAdvancedDraft: Boolean,
+    hasNotes: Boolean,
     gameActionsEnabled: Boolean,
     onToggleAdvancedMode: () -> Unit,
     onFillCandidates: () -> Unit,
+    onClearNotes: () -> Unit,
     onDeleteDraft: () -> Unit,
     onExportOriginal: () -> Unit,
     onExportCurrent: () -> Unit,
@@ -762,6 +772,11 @@ private fun GameMenuItems(
         text = { Text(stringResource(R.string.game_auto_candidates)) },
         enabled = gameActionsEnabled,
         onClick = onFillCandidates,
+    )
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.game_clear_notes)) },
+        enabled = gameActionsEnabled && hasNotes,
+        onClick = onClearNotes,
     )
     DropdownMenuItem(
         text = { Text(stringResource(R.string.game_delete_draft)) },
@@ -791,10 +806,12 @@ private fun GameTopBar(
     elapsedTime: String,
     isAdvancedMode: Boolean,
     hasAdvancedDraft: Boolean,
+    hasNotes: Boolean,
     gameActionsEnabled: Boolean,
     onBack: () -> Unit,
     onAdvancedModeChange: (Boolean) -> Unit,
     onFillCandidates: () -> Unit,
+    onClearNotes: () -> Unit,
     onDeleteDraft: () -> Unit,
     onExportOriginal: () -> Unit,
     onExportCurrent: () -> Unit,
@@ -839,12 +856,14 @@ private fun GameTopBar(
                         GameMenuItems(
                             isAdvancedMode = isAdvancedMode,
                             hasAdvancedDraft = hasAdvancedDraft,
+                            hasNotes = hasNotes,
                             gameActionsEnabled = gameActionsEnabled,
                             onToggleAdvancedMode = {
                                 onAdvancedModeChange(!isAdvancedMode)
                                 menuExpanded = false
                             },
                             onFillCandidates = { onFillCandidates(); menuExpanded = false },
+                            onClearNotes = { onClearNotes(); menuExpanded = false },
                             onDeleteDraft = { onDeleteDraft(); menuExpanded = false },
                             onExportOriginal = { onExportOriginal(); menuExpanded = false },
                             onExportCurrent = { onExportCurrent(); menuExpanded = false },

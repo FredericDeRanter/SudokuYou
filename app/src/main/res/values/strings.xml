@@ -275,6 +275,7 @@
     <string name="game_erase">Delete</string>
     <string name="game_note_mode">Candidate mode</string>
     <string name="game_auto_candidates">Fill all candidates</string>
+    <string name="game_clear_notes">Clear all notes</string>
     <string name="game_clear_selection">Clear selection</string>
     <string name="game_candidate_present">Candidate present</string>
     <string name="game_alternate_note_mode_action">Use opposite note mode</string>
