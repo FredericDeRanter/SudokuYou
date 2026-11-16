@@ -37,6 +37,7 @@ data class SettingsUiState(
     val t9ShapeHighlight: Boolean = true,
     val t9OutlineHighlight: Boolean = false,
     val longPressSwapsNoteMode: Boolean = true,
+    val quickWriteInput: Boolean = false,
     val showHintDetails: Boolean = true,
     val showErrorDetails: Boolean = true,
     val highlightConflictingNumbers: Boolean = true,
@@ -91,6 +92,8 @@ class SettingsViewModel(
 
     fun setLongPressSwapsNoteMode(enabled: Boolean) = repository.setLongPressSwapsNoteMode(enabled)
 
+    fun setQuickWriteInput(enabled: Boolean) = repository.setQuickWriteInput(enabled)
+
     fun setShowHintDetails(enabled: Boolean) = repository.setShowHintDetails(enabled)
 
     fun setShowErrorDetails(enabled: Boolean) = repository.setShowErrorDetails(enabled)
@@ -138,6 +141,7 @@ private fun AppSettings.asUiState(): SettingsUiState = SettingsUiState(
     t9ShapeHighlight = t9ShapeHighlight,
     t9OutlineHighlight = t9OutlineHighlight,
     longPressSwapsNoteMode = longPressSwapsNoteMode,
+    quickWriteInput = quickWriteInput,
     showHintDetails = showHintDetails,
     showErrorDetails = showErrorDetails,
     highlightConflictingNumbers = highlightConflictingNumbers,

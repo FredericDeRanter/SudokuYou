@@ -1030,6 +1030,129 @@ class GameViewModelTest {
         assertFalse(3 in displayedCandidates)
     }
 
+    @Test
+    fun quickWriteKeepsDigitActiveAndNeverSelectsCells() = runViewModelTest {
+        val viewModel = quickWriteViewModel()
+        advanceUntilIdle()
+
+        viewModel.onNumberSelected(4)
+        viewModel.onCellSelected(1, 0)
+        viewModel.onCellSelected(2, 0)
+        var state = viewModel.uiState.value
+        assertEquals(4, state.sudoku.getCell(1, 0).value)
+        assertEquals(4, state.sudoku.getCell(2, 0).value)
+        assertEquals(4, state.selectedNumber)
+        assertNull(state.selectedCell)
+
+        // Switching digits must not touch the cell that was just filled.
+        viewModel.onNumberSelected(7)
+        state = viewModel.uiState.value
+        assertEquals(7, state.selectedNumber)
+        assertEquals(4, state.sudoku.getCell(2, 0).value)
+
+        // A different digit overwrites the player's own entry.
+        viewModel.onCellSelected(1, 0)
+        assertEquals(7, viewModel.uiState.value.sudoku.getCell(1, 0).value)
+
+        // Tapping the active digit again deactivates it.
+        viewModel.onNumberSelected(7)
+        assertNull(viewModel.uiState.value.selectedNumber)
+    }
+
+    @Test
+    fun quickWriteRetapUndoesLastWriteButErasesOlderOnes() = runViewModelTest {
+        val viewModel = quickWriteViewModel()
+        advanceUntilIdle()
+
+        viewModel.onNumberSelected(3)
+        viewModel.onCellSelected(1, 1)
+        viewModel.onNumberSelected(6)
+        viewModel.onCellSelected(1, 1)
+        assertEquals(6, viewModel.uiState.value.sudoku.getCell(1, 1).value)
+
+        // Last action: re-tapping undoes it, restoring the 3 it replaced.
+        viewModel.onCellSelected(1, 1)
+        assertEquals(3, viewModel.uiState.value.sudoku.getCell(1, 1).value)
+        assertTrue(viewModel.uiState.value.canRedo)
+
+        // Not the last action any more: re-tapping the same digit erases it.
+        viewModel.onNumberSelected(3)
+        viewModel.onCellSelected(1, 2)
+        viewModel.onCellSelected(1, 1)
+        val state = viewModel.uiState.value
+        assertEquals(0, state.sudoku.getCell(1, 1).value)
+        assertEquals(3, state.sudoku.getCell(1, 2).value)
+    }
+
+    @Test
+    fun quickWriteTappingAGivenSwitchesTheActiveDigit() = runViewModelTest {
+        val viewModel = quickWriteViewModel()
+        advanceUntilIdle()
+
+        viewModel.onCellSelected(0, 0)
+        assertEquals(5, viewModel.uiState.value.selectedNumber)
+
+        viewModel.onNumberSelected(2)
+        viewModel.onCellSelected(0, 0)
+        val state = viewModel.uiState.value
+        assertEquals(5, state.selectedNumber)
+        assertEquals(5, state.sudoku.getCell(0, 0).value)
+        assertNull(state.selectedCell)
+    }
+
+    @Test
+    fun quickWriteNoteModeTogglesCandidates() = runViewModelTest {
+        val viewModel = quickWriteViewModel()
+        advanceUntilIdle()
+
+        viewModel.toggleNoteMode()
+        viewModel.onNumberSelected(8)
+        viewModel.onCellSelected(4, 4)
+        assertTrue(8 in viewModel.uiState.value.sudoku.getCell(4, 4).candidates)
+        viewModel.onCellSelected(4, 4)
+        assertFalse(8 in viewModel.uiState.value.sudoku.getCell(4, 4).candidates)
+        assertEquals(0, viewModel.uiState.value.sudoku.getCell(4, 4).value)
+    }
+
+    @Test
+    fun quickWriteNoteModeLeavesPlacedDigitsAlone() = runViewModelTest {
+        val viewModel = quickWriteViewModel()
+        advanceUntilIdle()
+
+        viewModel.onNumberSelected(6)
+        viewModel.onCellSelected(3, 3)
+        viewModel.onNumberSelected(9)
+        viewModel.onCellSelected(3, 4)
+        val before = viewModel.uiState.value.sudoku
+
+        viewModel.toggleNoteMode()
+        // Same digit as the last placement: no undo.
+        viewModel.onCellSelected(3, 4)
+        // Same digit as an older placement: no erase.
+        viewModel.onNumberSelected(6)
+        viewModel.onCellSelected(3, 3)
+        // Different digit: no candidate added to a solved cell.
+        viewModel.onCellSelected(3, 4)
+        // Long-press into pencil mode behaves the same.
+        viewModel.toggleNoteMode()
+        viewModel.withAlternateNoteMode { viewModel.onCellSelected(3, 3) }
+
+        assertEquals(before, viewModel.uiState.value.sudoku)
+        assertFalse(viewModel.uiState.value.canRedo)
+    }
+
+    private fun quickWriteViewModel(): GameViewModel {
+        val cells = MutableList(Sudoku.CELL_COUNT) { Cell() }
+        cells[0] = Cell(value = 5, isFixed = true)
+        val saved = SavedGame(id = 300, difficulty = Difficulty.EASY, sudoku = Sudoku(cells))
+        return GameViewModel(
+            gameRepository = FakeGameRepository(saved),
+            newGameDifficulty = null,
+            savedGameId = saved.id,
+            settings = MutableStateFlow(AppSettings(quickWriteInput = true)),
+        )
+    }
+
     private fun runViewModelTest(
         block: suspend TestScope.() -> Unit,
     ) = runTest {

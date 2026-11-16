@@ -87,6 +87,7 @@ data class GameUiState(
     val t9ShapeHighlight: Boolean = true,
     val t9OutlineHighlight: Boolean = false,
     val longPressSwapsNoteMode: Boolean = true,
+    val quickWriteInput: Boolean = false,
     val isHintDetailsRevealed: Boolean = false,
     val immediateHintRequestId: Long = 0,
     val hasPersistenceError: Boolean = false,
@@ -150,6 +151,9 @@ class GameViewModel(
     private var logicalStateBoard: Sudoku? = null
     private var originalSolution: SudokuSolution? = null
     private var isResumed = false
+
+    /** The cell and resulting board of the latest quick-write placement, used to undo it on a re-tap. */
+    private var lastQuickWrite: Pair<CellPosition, Sudoku>? = null
 
     init {
         viewModelScope.launch {
@@ -226,6 +230,11 @@ class GameViewModel(
             }
         }
 
+        if (state.quickWriteInput) {
+            onQuickWriteCellTapped(state, row, col)
+            return
+        }
+
         val position = CellPosition(row, col)
         val newSelection = if (state.selectedCell == position) null else position
         mutableUiState.update { it.copy(selectedCell = newSelection) }
@@ -247,9 +256,12 @@ class GameViewModel(
         if (state.isLoading || state.hasLoadError || state.isComplete) return
 
         val selectedCell = state.selectedCell
-        if (selectedCell == null) {
+        if (selectedCell == null || state.quickWriteInput) {
             mutableUiState.update {
-                it.copy(selectedNumber = if (it.selectedNumber == number) null else number)
+                it.copy(
+                    selectedNumber = if (it.selectedNumber == number) null else number,
+                    selectedCell = null,
+                )
             }
             return
         }
@@ -930,6 +942,51 @@ class GameViewModel(
         }
     }
 
+    /**
+     * Digit-first input: the active digit stays selected and cells are never selected, so picking
+     * another digit can't overwrite the cell that was just filled.
+     */
+    private fun onQuickWriteCellTapped(state: GameUiState, row: Int, col: Int) {
+        val position = CellPosition(row, col)
+        val cell = state.sudoku.getCell(row, col)
+        val digit = state.selectedNumber
+        val noteMode = inputNoteMode
+
+        when {
+            // Givens (and filled cells while no digit is active) pick up their digit.
+            cell.isFixed || digit == null -> {
+                if (cell.value != 0) {
+                    mutableUiState.update { it.copy(selectedNumber = cell.value, selectedCell = null) }
+                }
+            }
+            // Pencil mode only edits candidates; placed digits are left alone.
+            noteMode && cell.isSolved() -> Unit
+            cell.value == digit -> {
+                val lastWrite = lastQuickWrite
+                if (lastWrite != null &&
+                    lastWrite.first == position &&
+                    lastWrite.second == state.sudoku &&
+                    state.canUndo
+                ) {
+                    // Re-tapping the digit just placed restores whatever the cell held before.
+                    lastQuickWrite = null
+                    undo()
+                } else {
+                    updateSudoku(state.sudoku.setCell(row, col, value = 0))
+                }
+            }
+            else -> {
+                applyNumber(row, col, digit, noteMode)
+                val newBoard = mutableUiState.value.sudoku
+                lastQuickWrite = if (!noteMode && newBoard != state.sudoku) {
+                    position to newBoard
+                } else {
+                    null
+                }
+            }
+        }
+    }
+
     private fun applyNumber(
         row: Int,
         col: Int,
@@ -1096,4 +1153,7 @@ private fun GameUiState.withGameSettings(settings: AppSettings): GameUiState = c
     t9ShapeHighlight = settings.t9ShapeHighlight,
     t9OutlineHighlight = settings.t9OutlineHighlight,
     longPressSwapsNoteMode = settings.longPressSwapsNoteMode,
+    quickWriteInput = settings.quickWriteInput,
+    // Quick write never keeps a cell selected, so drop any selection left over from classic input.
+    selectedCell = if (settings.quickWriteInput) null else selectedCell,
 )

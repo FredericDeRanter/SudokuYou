@@ -48,6 +48,7 @@ fun GameSettingsScreen(
     onBack: () -> Unit,
     onOpenToolbar: () -> Unit,
     onLongPressSwapsNoteModeChange: (Boolean) -> Unit = {},
+    onQuickWriteInputChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var showCoordinateNotationDialog by rememberSaveable { mutableStateOf(false) }
@@ -143,7 +144,7 @@ fun GameSettingsScreen(
             item(key = "toolbar") {
                 SegmentedListItem(
                     onClick = onOpenToolbar,
-                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
                     colors = gameSettingsItemColors(),
                     content = { Text(stringResource(R.string.toolbar_settings_title)) },
                     supportingContent = {
@@ -164,8 +165,19 @@ fun GameSettingsScreen(
                     summaryResource = R.string.game_settings_long_press_swaps_note_mode_summary,
                     checked = uiState.longPressSwapsNoteMode,
                     index = 1,
-                    count = 2,
+                    count = 3,
                     onCheckedChange = onLongPressSwapsNoteModeChange,
+                )
+            }
+
+            item(key = "quick_write_input") {
+                GameSettingsSwitchItem(
+                    titleResource = R.string.game_settings_quick_write_input,
+                    summaryResource = R.string.game_settings_quick_write_input_summary,
+                    checked = uiState.quickWriteInput,
+                    index = 2,
+                    count = 3,
+                    onCheckedChange = onQuickWriteInputChange,
                 )
             }
 

@@ -46,6 +46,7 @@ data class AppSettings(
     val t9ShapeHighlight: Boolean = true,
     val t9OutlineHighlight: Boolean = false,
     val longPressSwapsNoteMode: Boolean = true,
+    val quickWriteInput: Boolean = false,
     val showHintDetails: Boolean = true,
     val showErrorDetails: Boolean = true,
     val highlightConflictingNumbers: Boolean = true,
@@ -79,6 +80,7 @@ interface SettingsRepository {
     fun setT9ShapeHighlight(enabled: Boolean)
     fun setT9OutlineHighlight(enabled: Boolean)
     fun setLongPressSwapsNoteMode(enabled: Boolean)
+    fun setQuickWriteInput(enabled: Boolean)
     fun setShowHintDetails(enabled: Boolean)
     fun setShowErrorDetails(enabled: Boolean)
     fun setHighlightConflictingNumbers(enabled: Boolean)
@@ -181,6 +183,11 @@ class PreferencesSettingsRepository(context: Context) : SettingsRepository {
         update { copy(longPressSwapsNoteMode = enabled) }
     }
 
+    override fun setQuickWriteInput(enabled: Boolean) {
+        preferences.edit { putBoolean(KEY_QUICK_WRITE_INPUT, enabled) }
+        update { copy(quickWriteInput = enabled) }
+    }
+
     override fun setShowHintDetails(enabled: Boolean) {
         preferences.edit { putBoolean(KEY_SHOW_HINT_DETAILS, enabled) }
         update { copy(showHintDetails = enabled) }
@@ -265,6 +272,7 @@ class PreferencesSettingsRepository(context: Context) : SettingsRepository {
         t9ShapeHighlight = preferences.getBoolean(KEY_T9_SHAPE_HIGHLIGHT, true),
         t9OutlineHighlight = preferences.getBoolean(KEY_T9_OUTLINE_HIGHLIGHT, false),
         longPressSwapsNoteMode = preferences.getBoolean(KEY_LONG_PRESS_SWAPS_NOTE_MODE, true),
+        quickWriteInput = preferences.getBoolean(KEY_QUICK_WRITE_INPUT, false),
         showHintDetails = preferences.getBoolean(KEY_SHOW_HINT_DETAILS, true),
         showErrorDetails = preferences.getBoolean(KEY_SHOW_ERROR_DETAILS, true),
         highlightConflictingNumbers = preferences.getBoolean(KEY_HIGHLIGHT_CONFLICTING_NUMBERS, true),
@@ -322,6 +330,7 @@ class PreferencesSettingsRepository(context: Context) : SettingsRepository {
         const val KEY_T9_SHAPE_HIGHLIGHT = "t9_shape_highlight"
         const val KEY_T9_OUTLINE_HIGHLIGHT = "t9_outline_highlight"
         const val KEY_LONG_PRESS_SWAPS_NOTE_MODE = "long_press_swaps_note_mode"
+        const val KEY_QUICK_WRITE_INPUT = "quick_write_input"
         const val KEY_SHOW_HINT_DETAILS = "show_hint_details"
         const val KEY_SHOW_ERROR_DETAILS = "show_error_details"
         const val KEY_HIGHLIGHT_CONFLICTING_NUMBERS = "highlight_conflicting_numbers"
