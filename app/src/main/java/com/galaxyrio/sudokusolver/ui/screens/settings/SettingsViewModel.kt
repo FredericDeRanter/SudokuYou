@@ -36,6 +36,8 @@ data class SettingsUiState(
     val showT9CandidateDots: Boolean = false,
     val t9ShapeHighlight: Boolean = true,
     val t9OutlineHighlight: Boolean = false,
+    val t9RemainingCounts: Boolean = false,
+    val t9CompletedColor: Boolean = false,
     val longPressSwapsNoteMode: Boolean = true,
     val quickWriteInput: Boolean = false,
     val showHintDetails: Boolean = true,
@@ -90,6 +92,10 @@ class SettingsViewModel(
 
     fun setT9OutlineHighlight(enabled: Boolean) = repository.setT9OutlineHighlight(enabled)
 
+    fun setT9RemainingCounts(enabled: Boolean) = repository.setT9RemainingCounts(enabled)
+
+    fun setT9CompletedColor(enabled: Boolean) = repository.setT9CompletedColor(enabled)
+
     fun setLongPressSwapsNoteMode(enabled: Boolean) = repository.setLongPressSwapsNoteMode(enabled)
 
     fun setQuickWriteInput(enabled: Boolean) = repository.setQuickWriteInput(enabled)
@@ -140,6 +146,8 @@ private fun AppSettings.asUiState(): SettingsUiState = SettingsUiState(
     showT9CandidateDots = showT9CandidateDots,
     t9ShapeHighlight = t9ShapeHighlight,
     t9OutlineHighlight = t9OutlineHighlight,
+    t9RemainingCounts = t9RemainingCounts,
+    t9CompletedColor = t9CompletedColor,
     longPressSwapsNoteMode = longPressSwapsNoteMode,
     quickWriteInput = quickWriteInput,
     showHintDetails = showHintDetails,

@@ -51,6 +51,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.galaxyrio.sudokusolver.R
@@ -70,6 +72,8 @@ fun NumberPad(
     shapeHighlight: Boolean = true,
     outlineHighlight: Boolean = false,
     onButtonLongClick: ((() -> Unit) -> Unit)? = null,
+    remainingCounts: Map<Int, Int>? = null,
+    completedNumbers: Set<Int> = emptySet(),
 ) {
     val backgroundInteraction = remember { MutableInteractionSource() }
     val clearSelectionLabel = stringResource(R.string.game_clear_selection)
@@ -110,6 +114,8 @@ fun NumberPad(
                     outlineHighlight = outlineHighlight,
                     onButtonLongClick = onButtonLongClick,
                     onNumberClick = onNumberClick,
+                    remainingCounts = remainingCounts,
+                    completedNumbers = completedNumbers,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
@@ -128,6 +134,8 @@ private fun NumberButtonGroup(
     outlineHighlight: Boolean,
     onButtonLongClick: ((() -> Unit) -> Unit)?,
     onNumberClick: (Int) -> Unit,
+    remainingCounts: Map<Int, Int>?,
+    completedNumbers: Set<Int>,
     modifier: Modifier = Modifier,
 ) {
     val interactionSources = remember(numbers) {
@@ -153,6 +161,8 @@ private fun NumberButtonGroup(
                         number = number,
                         isSelected = selectedNumber == number,
                         showCandidateDot = number in candidateNumbers,
+                        remaining = remainingCounts?.get(number),
+                        isCompleted = number in completedNumbers,
                         shapeHighlight = shapeHighlight,
                         outlineHighlight = outlineHighlight,
                         onButtonLongClick = onButtonLongClick,
@@ -212,6 +222,8 @@ fun AdvancedNumberPad(
     shapeHighlight: Boolean = true,
     outlineHighlight: Boolean = false,
     onButtonLongClick: ((() -> Unit) -> Unit)? = null,
+    remainingCounts: Map<Int, Int>? = null,
+    completedNumbers: Set<Int> = emptySet(),
 ) {
     val backgroundInteraction = remember { MutableInteractionSource() }
     val clearSelectionLabel = stringResource(R.string.game_clear_selection)
@@ -259,6 +271,7 @@ fun AdvancedNumberPad(
                     advancedPadItem(
                         number = number,
                         isSelected = number in digitSelection,
+                        isCompleted = number in completedNumbers,
                         shapeHighlight = shapeHighlight,
                         outlineHighlight = outlineHighlight,
                         onButtonLongClick = onButtonLongClick,
@@ -269,6 +282,7 @@ fun AdvancedNumberPad(
                             number = number,
                             showCandidateDot = number in candidateNumbers,
                             style = MaterialTheme.typography.titleLarge,
+                            remaining = remainingCounts?.get(number),
                         )
                     }
                 }
@@ -280,6 +294,7 @@ fun AdvancedNumberPad(
                     advancedPadItem(
                         number = number,
                         isSelected = number in digitSelection,
+                        isCompleted = number in completedNumbers,
                         shapeHighlight = shapeHighlight,
                         outlineHighlight = outlineHighlight,
                         onButtonLongClick = onButtonLongClick,
@@ -290,6 +305,7 @@ fun AdvancedNumberPad(
                             number = number,
                             showCandidateDot = number in candidateNumbers,
                             style = MaterialTheme.typography.titleLarge,
+                            remaining = remainingCounts?.get(number),
                         )
                     }
                 }
@@ -395,6 +411,7 @@ private fun ButtonGroupScope.advancedPadItem(
     onClick: () -> Unit,
     guideTarget: GuideTarget? = null,
     number: Int? = null,
+    isCompleted: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     customItem(
@@ -403,6 +420,7 @@ private fun ButtonGroupScope.advancedPadItem(
             AdvancedPadButton(
                 number = number,
                 isSelected = isSelected,
+                isCompleted = isCompleted,
                 shapeHighlight = shapeHighlight,
                 outlineHighlight = outlineHighlight,
                 onButtonLongClick = onButtonLongClick,
@@ -442,6 +460,7 @@ private fun ButtonGroupScope.advancedPadItem(
 private fun AdvancedPadButton(
     number: Int?,
     isSelected: Boolean,
+    isCompleted: Boolean,
     shapeHighlight: Boolean,
     outlineHighlight: Boolean,
     onButtonLongClick: ((() -> Unit) -> Unit)?,
@@ -452,7 +471,7 @@ private fun AdvancedPadButton(
     content: @Composable () -> Unit,
 ) {
     val colorScheme = numberColorScheme(number)
-    val colors = resolveNumberButtonColors(colorScheme, isSelected)
+    val colors = resolveNumberButtonColors(colorScheme, isSelected, isCompleted)
     val cornerPercent by animateIntAsState(
         targetValue = if (isSelected && shapeHighlight) 24 else 50,
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
@@ -511,9 +530,15 @@ private fun NumberPadDigit(
     number: Int,
     showCandidateDot: Boolean,
     style: TextStyle,
+    remaining: Int? = null,
 ) {
     val color = LocalContentColor.current
     val candidatePresentDescription = stringResource(R.string.game_candidate_present)
+    val remainingDescription = remaining?.let {
+        stringResource(R.string.game_digit_remaining, it)
+    }
+    val textMeasurer = rememberTextMeasurer()
+    val countStyle = MaterialTheme.typography.labelMedium
     Text(
         text = number.toString(),
         style = style,
@@ -530,9 +555,25 @@ private fun NumberPadDigit(
                         center = Offset(size.width / 2f, 0f),
                     )
                 }
+                // Subscript-style count beside the digit, drawn so the digit stays centered.
+                if (remaining != null) {
+                    val layout = textMeasurer.measure(remaining.toString(), countStyle)
+                    drawText(
+                        textLayoutResult = layout,
+                        color = color.copy(alpha = 0.8f),
+                        topLeft = Offset(
+                            x = size.width + 1.dp.toPx(),
+                            y = size.height - layout.size.height * 0.85f,
+                        ),
+                    )
+                }
             }
             .semantics {
-                if (showCandidateDot) stateDescription = candidatePresentDescription
+                val states = listOfNotNull(
+                    candidatePresentDescription.takeIf { showCandidateDot },
+                    remainingDescription,
+                )
+                if (states.isNotEmpty()) stateDescription = states.joinToString(", ")
             },
     )
 }
@@ -582,6 +623,8 @@ private fun NumberButton(
     number: Int,
     isSelected: Boolean,
     showCandidateDot: Boolean,
+    remaining: Int?,
+    isCompleted: Boolean,
     shapeHighlight: Boolean,
     outlineHighlight: Boolean,
     onButtonLongClick: ((() -> Unit) -> Unit)?,
@@ -591,7 +634,7 @@ private fun NumberButton(
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = numberColorScheme(number)
-    val colors = resolveNumberButtonColors(colorScheme, isSelected)
+    val colors = resolveNumberButtonColors(colorScheme, isSelected, isCompleted)
     val motionScheme = MaterialTheme.motionScheme
     val cornerPercent by animateIntAsState(
         targetValue = if (isSelected && shapeHighlight) 24 else 50,
@@ -617,6 +660,7 @@ private fun NumberButton(
             number = number,
             showCandidateDot = showCandidateDot,
             style = MaterialTheme.typography.headlineSmall,
+            remaining = remaining,
         )
     }
 }

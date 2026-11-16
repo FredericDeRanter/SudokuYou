@@ -45,6 +45,8 @@ data class AppSettings(
     val showT9CandidateDots: Boolean = false,
     val t9ShapeHighlight: Boolean = true,
     val t9OutlineHighlight: Boolean = false,
+    val t9RemainingCounts: Boolean = false,
+    val t9CompletedColor: Boolean = false,
     val longPressSwapsNoteMode: Boolean = true,
     val quickWriteInput: Boolean = false,
     val showHintDetails: Boolean = true,
@@ -79,6 +81,8 @@ interface SettingsRepository {
     fun setShowT9CandidateDots(enabled: Boolean)
     fun setT9ShapeHighlight(enabled: Boolean)
     fun setT9OutlineHighlight(enabled: Boolean)
+    fun setT9RemainingCounts(enabled: Boolean)
+    fun setT9CompletedColor(enabled: Boolean)
     fun setLongPressSwapsNoteMode(enabled: Boolean)
     fun setQuickWriteInput(enabled: Boolean)
     fun setShowHintDetails(enabled: Boolean)
@@ -178,6 +182,16 @@ class PreferencesSettingsRepository(context: Context) : SettingsRepository {
         update { copy(t9OutlineHighlight = enabled) }
     }
 
+    override fun setT9RemainingCounts(enabled: Boolean) {
+        preferences.edit { putBoolean(KEY_T9_REMAINING_COUNTS, enabled) }
+        update { copy(t9RemainingCounts = enabled) }
+    }
+
+    override fun setT9CompletedColor(enabled: Boolean) {
+        preferences.edit { putBoolean(KEY_T9_COMPLETED_COLOR, enabled) }
+        update { copy(t9CompletedColor = enabled) }
+    }
+
     override fun setLongPressSwapsNoteMode(enabled: Boolean) {
         preferences.edit { putBoolean(KEY_LONG_PRESS_SWAPS_NOTE_MODE, enabled) }
         update { copy(longPressSwapsNoteMode = enabled) }
@@ -271,6 +285,8 @@ class PreferencesSettingsRepository(context: Context) : SettingsRepository {
         showT9CandidateDots = preferences.getBoolean(KEY_SHOW_T9_CANDIDATE_DOTS, false),
         t9ShapeHighlight = preferences.getBoolean(KEY_T9_SHAPE_HIGHLIGHT, true),
         t9OutlineHighlight = preferences.getBoolean(KEY_T9_OUTLINE_HIGHLIGHT, false),
+        t9RemainingCounts = preferences.getBoolean(KEY_T9_REMAINING_COUNTS, false),
+        t9CompletedColor = preferences.getBoolean(KEY_T9_COMPLETED_COLOR, false),
         longPressSwapsNoteMode = preferences.getBoolean(KEY_LONG_PRESS_SWAPS_NOTE_MODE, true),
         quickWriteInput = preferences.getBoolean(KEY_QUICK_WRITE_INPUT, false),
         showHintDetails = preferences.getBoolean(KEY_SHOW_HINT_DETAILS, true),
@@ -329,6 +345,8 @@ class PreferencesSettingsRepository(context: Context) : SettingsRepository {
         const val KEY_SHOW_T9_CANDIDATE_DOTS = "show_t9_candidate_dots"
         const val KEY_T9_SHAPE_HIGHLIGHT = "t9_shape_highlight"
         const val KEY_T9_OUTLINE_HIGHLIGHT = "t9_outline_highlight"
+        const val KEY_T9_REMAINING_COUNTS = "t9_remaining_counts"
+        const val KEY_T9_COMPLETED_COLOR = "t9_completed_color"
         const val KEY_LONG_PRESS_SWAPS_NOTE_MODE = "long_press_swaps_note_mode"
         const val KEY_QUICK_WRITE_INPUT = "quick_write_input"
         const val KEY_SHOW_HINT_DETAILS = "show_hint_details"

@@ -74,6 +74,8 @@ fun AppearanceSettingsScreen(
     onShowT9CandidateDotsChange: (Boolean) -> Unit,
     onT9ShapeHighlightChange: (Boolean) -> Unit,
     onT9OutlineHighlightChange: (Boolean) -> Unit,
+    onT9RemainingCountsChange: (Boolean) -> Unit = {},
+    onT9CompletedColorChange: (Boolean) -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -256,7 +258,7 @@ fun AppearanceSettingsScreen(
                     summaryResource = R.string.appearance_t9_candidate_dots_summary,
                     checked = uiState.showT9CandidateDots,
                     index = 0,
-                    count = 3,
+                    count = 5,
                     onCheckedChange = onShowT9CandidateDotsChange,
                 )
             }
@@ -267,7 +269,7 @@ fun AppearanceSettingsScreen(
                     summaryResource = R.string.appearance_t9_shape_highlight_summary,
                     checked = uiState.t9ShapeHighlight,
                     index = 1,
-                    count = 3,
+                    count = 5,
                     onCheckedChange = onT9ShapeHighlightChange,
                 )
             }
@@ -278,8 +280,30 @@ fun AppearanceSettingsScreen(
                     summaryResource = R.string.appearance_t9_outline_highlight_summary,
                     checked = uiState.t9OutlineHighlight,
                     index = 2,
-                    count = 3,
+                    count = 5,
                     onCheckedChange = onT9OutlineHighlightChange,
+                )
+            }
+
+            item(key = "t9_remaining_counts") {
+                SettingsSwitchItem(
+                    titleResource = R.string.appearance_t9_remaining_counts,
+                    summaryResource = R.string.appearance_t9_remaining_counts_summary,
+                    checked = uiState.t9RemainingCounts,
+                    index = 3,
+                    count = 5,
+                    onCheckedChange = onT9RemainingCountsChange,
+                )
+            }
+
+            item(key = "t9_completed_color") {
+                SettingsSwitchItem(
+                    titleResource = R.string.appearance_t9_completed_color,
+                    summaryResource = R.string.appearance_t9_completed_color_summary,
+                    checked = uiState.t9CompletedColor,
+                    index = 4,
+                    count = 5,
+                    onCheckedChange = onT9CompletedColorChange,
                 )
             }
 

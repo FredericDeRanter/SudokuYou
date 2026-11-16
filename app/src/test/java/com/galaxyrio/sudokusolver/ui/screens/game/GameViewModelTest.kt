@@ -1250,6 +1250,39 @@ class GameViewModelTest {
         assertEquals(2, viewModel.uiState.value.sudoku.getCell(4, 4).value)
     }
 
+    @Test
+    fun keypadCountsTrackPlacedDigitsAndRespectSettings() = runViewModelTest {
+        val cells = MutableList(Sudoku.CELL_COUNT) { Cell() }
+        // Eight 1s (one per row, rows 0–7) and a single fixed 2.
+        for (row in 0 until 8) cells[row * Sudoku.GRID_SIZE + row] = Cell(value = 1)
+        cells[80] = Cell(value = 2, isFixed = true)
+        val saved = SavedGame(id = 301, difficulty = Difficulty.EASY, sudoku = Sudoku(cells))
+        val settings = MutableStateFlow(AppSettings(quickWriteInput = true))
+        val viewModel = GameViewModel(FakeGameRepository(saved), null, saved.id, settings = settings)
+        advanceUntilIdle()
+
+        var state = viewModel.uiState.value
+        assertEquals(1, state.remainingDigitCounts[1])
+        assertEquals(8, state.remainingDigitCounts[2])
+        assertEquals(9, state.remainingDigitCounts[3])
+        assertNull(state.keypadRemainingCounts)
+        assertTrue(state.keypadCompletedNumbers.isEmpty())
+
+        settings.value = settings.value.copy(t9RemainingCounts = true, t9CompletedColor = true)
+        advanceUntilIdle()
+        viewModel.onNumberSelected(1)
+        viewModel.onCellSelected(8, 0)
+        state = viewModel.uiState.value
+        assertEquals(0, state.keypadRemainingCounts?.get(1))
+        assertEquals(setOf(1), state.keypadCompletedNumbers)
+
+        // Removing one makes the digit incomplete again.
+        viewModel.onCellSelected(8, 0)
+        state = viewModel.uiState.value
+        assertEquals(1, state.keypadRemainingCounts?.get(1))
+        assertTrue(state.keypadCompletedNumbers.isEmpty())
+    }
+
     private fun quickWriteViewModel(): GameViewModel {
         val cells = MutableList(Sudoku.CELL_COUNT) { Cell() }
         cells[0] = Cell(value = 5, isFixed = true)

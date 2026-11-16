@@ -86,6 +86,8 @@ data class GameUiState(
     val showT9CandidateDots: Boolean = false,
     val t9ShapeHighlight: Boolean = true,
     val t9OutlineHighlight: Boolean = false,
+    val t9RemainingCounts: Boolean = false,
+    val t9CompletedColor: Boolean = false,
     val longPressSwapsNoteMode: Boolean = true,
     val quickWriteInput: Boolean = false,
     val isEraserActive: Boolean = false,
@@ -110,6 +112,27 @@ data class GameUiState(
             val position = selectedCell ?: return emptySet()
             val cell = sudoku.getCell(position.row, position.col)
             return if (!cell.isFixed && !cell.isSolved()) cell.candidates else emptySet()
+        }
+
+    /** How many of each digit (1–9) are still left to place; 0 once all nine are on the board. */
+    val remainingDigitCounts: Map<Int, Int>
+        get() {
+            val placed = sudoku.cells.groupingBy { it.value }.eachCount()
+            return (1..Sudoku.GRID_SIZE).associateWith { digit ->
+                (Sudoku.GRID_SIZE - (placed[digit] ?: 0)).coerceAtLeast(0)
+            }
+        }
+
+    /** Keypad remaining counts, or null when the option is off. */
+    val keypadRemainingCounts: Map<Int, Int>?
+        get() = if (t9RemainingCounts && !isLoading && !hasLoadError) remainingDigitCounts else null
+
+    /** Digits whose keypad buttons use the completed color. */
+    val keypadCompletedNumbers: Set<Int>
+        get() = if (t9CompletedColor && !isLoading && !hasLoadError) {
+            remainingDigitCounts.filterValues { it == 0 }.keys
+        } else {
+            emptySet()
         }
 
     val areHintDetailsVisible: Boolean
@@ -1190,6 +1213,8 @@ private fun GameUiState.withGameSettings(settings: AppSettings): GameUiState = c
     showT9CandidateDots = settings.showT9CandidateDots,
     t9ShapeHighlight = settings.t9ShapeHighlight,
     t9OutlineHighlight = settings.t9OutlineHighlight,
+    t9RemainingCounts = settings.t9RemainingCounts,
+    t9CompletedColor = settings.t9CompletedColor,
     longPressSwapsNoteMode = settings.longPressSwapsNoteMode,
     quickWriteInput = settings.quickWriteInput,
     // Quick write never keeps a cell selected, so drop any selection left over from classic input.

@@ -275,6 +275,8 @@ fun AppNavHost(
                             onShowT9CandidateDotsChange = settingsViewModel::setShowT9CandidateDots,
                             onT9ShapeHighlightChange = settingsViewModel::setT9ShapeHighlight,
                             onT9OutlineHighlightChange = settingsViewModel::setT9OutlineHighlight,
+                            onT9RemainingCountsChange = settingsViewModel::setT9RemainingCounts,
+                            onT9CompletedColorChange = settingsViewModel::setT9CompletedColor,
                             onBack = onBack,
                             modifier = Modifier.fillMaxSize(),
                         )

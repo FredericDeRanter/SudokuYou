@@ -75,9 +75,15 @@ internal fun resolveCandidateColors(
     return DigitColors(background, text)
 }
 
-internal fun resolveNumberButtonColors(digit: ColorScheme, isSelected: Boolean): DigitColors =
+internal fun resolveNumberButtonColors(
+    digit: ColorScheme,
+    isSelected: Boolean,
+    isCompleted: Boolean = false,
+): DigitColors =
     if (isSelected) {
         DigitColors(digit.primary, digit.onPrimary)
+    } else if (isCompleted) {
+        DigitColors(digit.tertiaryContainer, digit.onTertiaryContainer)
     } else {
         DigitColors(digit.secondaryContainer, digit.onSecondaryContainer)
     }

@@ -1411,6 +1411,8 @@ private fun GameControlArea(
                         candidateNumbers = uiState.t9CandidateNumbers,
                         shapeHighlight = uiState.t9ShapeHighlight,
                         outlineHighlight = uiState.t9OutlineHighlight,
+                        remainingCounts = uiState.keypadRemainingCounts,
+                        completedNumbers = uiState.keypadCompletedNumbers,
                         onButtonLongClick = onButtonLongClick,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -1423,6 +1425,8 @@ private fun GameControlArea(
                         candidateNumbers = uiState.t9CandidateNumbers,
                         shapeHighlight = uiState.t9ShapeHighlight,
                         outlineHighlight = uiState.t9OutlineHighlight,
+                        remainingCounts = uiState.keypadRemainingCounts,
+                        completedNumbers = uiState.keypadCompletedNumbers,
                         onButtonLongClick = onButtonLongClick,
                         modifier = Modifier.fillMaxSize(),
                     )

@@ -105,6 +105,11 @@
     <string name="appearance_t9_shape_highlight_summary">Change the shape of selected keypad buttons</string>
     <string name="appearance_t9_outline_highlight">Outline</string>
     <string name="appearance_t9_outline_highlight_summary">Show a focus ring around selected keypad buttons</string>
+    <string name="appearance_t9_remaining_counts">Show remaining count</string>
+    <string name="appearance_t9_remaining_counts_summary">Show a small number on each keypad digit with how many of that digit are still left to place</string>
+    <string name="appearance_t9_completed_color">Color completed digits</string>
+    <string name="appearance_t9_completed_color_summary">Give keypad digits a different color once all nine are placed</string>
+    <string name="game_digit_remaining">%d left</string>
     <string name="appearance_dynamic_color">Dynamic color</string>
     <string name="appearance_dynamic_color_summary">Automatically use colors from the device wallpaper</string>
     <string name="appearance_color_option">Theme color %1$s</string>

@@ -103,6 +103,11 @@
     <string name="appearance_t9_shape_highlight_summary">选中小键盘按钮时改变形状</string>
     <string name="appearance_t9_outline_highlight">轮廓</string>
     <string name="appearance_t9_outline_highlight_summary">为选中的小键盘按钮显示外侧焦点环</string>
+    <string name="appearance_t9_remaining_counts">显示剩余数量</string>
+    <string name="appearance_t9_remaining_counts_summary">在每个小键盘数字上显示该数字还剩几个未填</string>
+    <string name="appearance_t9_completed_color">已完成数字变色</string>
+    <string name="appearance_t9_completed_color_summary">某个数字的九个都填完后，小键盘按钮改用另一种颜色</string>
+    <string name="game_digit_remaining">剩余 %d 个</string>
     <string name="appearance_dynamic_color">动态配色</string>
     <string name="appearance_dynamic_color_summary">自动使用设备壁纸中的颜色</string>
     <string name="appearance_color_option">主题颜色 %1$s</string>
