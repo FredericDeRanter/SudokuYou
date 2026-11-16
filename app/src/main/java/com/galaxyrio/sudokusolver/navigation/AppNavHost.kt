@@ -277,6 +277,7 @@ fun AppNavHost(
                             onT9OutlineHighlightChange = settingsViewModel::setT9OutlineHighlight,
                             onT9RemainingCountsChange = settingsViewModel::setT9RemainingCounts,
                             onT9CompletedColorChange = settingsViewModel::setT9CompletedColor,
+                            onKeypadSideMinWidthChange = settingsViewModel::setKeypadSideMinWidthDp,
                             onBack = onBack,
                             modifier = Modifier.fillMaxSize(),
                         )

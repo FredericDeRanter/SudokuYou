@@ -98,6 +98,11 @@
     <string name="appearance_position_block_summary">Highlight the selected cell’s 3 × 3 block</string>
     <string name="appearance_alternative_error_color">Alternative error color</string>
     <string name="appearance_alternative_error_color_summary">Use a green error color for red themes</string>
+    <string name="appearance_layout_section">Layout</string>
+    <string name="appearance_keypad_side_width">Keypad beside the board</string>
+    <string name="appearance_keypad_side_width_summary">%1$s · this screen is %2$d dp wide</string>
+    <string name="appearance_keypad_side_landscape_only">Landscape only</string>
+    <string name="appearance_keypad_side_from_width">In portrait from %d dp wide</string>
     <string name="appearance_t9_section">T9</string>
     <string name="appearance_t9_candidate_dots">Show candidate dots</string>
     <string name="appearance_t9_candidate_dots_summary">Show a dot above each keypad digit already marked as a candidate in the selected cell</string>

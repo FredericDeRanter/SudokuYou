@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.galaxyrio.sudokusolver.data.settings.KEYPAD_SIDE_LANDSCAPE_ONLY
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.galaxyrio.sudokusolver.data.settings.AppSettings
@@ -38,6 +39,7 @@ data class SettingsUiState(
     val t9OutlineHighlight: Boolean = false,
     val t9RemainingCounts: Boolean = false,
     val t9CompletedColor: Boolean = false,
+    val keypadSideMinWidthDp: Int = KEYPAD_SIDE_LANDSCAPE_ONLY,
     val longPressSwapsNoteMode: Boolean = true,
     val quickWriteInput: Boolean = false,
     val showHintDetails: Boolean = true,
@@ -96,6 +98,8 @@ class SettingsViewModel(
 
     fun setT9CompletedColor(enabled: Boolean) = repository.setT9CompletedColor(enabled)
 
+    fun setKeypadSideMinWidthDp(widthDp: Int) = repository.setKeypadSideMinWidthDp(widthDp)
+
     fun setLongPressSwapsNoteMode(enabled: Boolean) = repository.setLongPressSwapsNoteMode(enabled)
 
     fun setQuickWriteInput(enabled: Boolean) = repository.setQuickWriteInput(enabled)
@@ -148,6 +152,7 @@ private fun AppSettings.asUiState(): SettingsUiState = SettingsUiState(
     t9OutlineHighlight = t9OutlineHighlight,
     t9RemainingCounts = t9RemainingCounts,
     t9CompletedColor = t9CompletedColor,
+    keypadSideMinWidthDp = keypadSideMinWidthDp,
     longPressSwapsNoteMode = longPressSwapsNoteMode,
     quickWriteInput = quickWriteInput,
     showHintDetails = showHintDetails,

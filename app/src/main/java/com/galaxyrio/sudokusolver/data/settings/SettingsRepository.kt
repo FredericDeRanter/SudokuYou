@@ -47,6 +47,8 @@ data class AppSettings(
     val t9OutlineHighlight: Boolean = false,
     val t9RemainingCounts: Boolean = false,
     val t9CompletedColor: Boolean = false,
+    /** Minimum width (dp) at which a portrait window puts the keypad beside the board; 0 = landscape only. */
+    val keypadSideMinWidthDp: Int = KEYPAD_SIDE_LANDSCAPE_ONLY,
     val longPressSwapsNoteMode: Boolean = true,
     val quickWriteInput: Boolean = false,
     val showHintDetails: Boolean = true,
@@ -83,6 +85,7 @@ interface SettingsRepository {
     fun setT9OutlineHighlight(enabled: Boolean)
     fun setT9RemainingCounts(enabled: Boolean)
     fun setT9CompletedColor(enabled: Boolean)
+    fun setKeypadSideMinWidthDp(widthDp: Int)
     fun setLongPressSwapsNoteMode(enabled: Boolean)
     fun setQuickWriteInput(enabled: Boolean)
     fun setShowHintDetails(enabled: Boolean)
@@ -192,6 +195,12 @@ class PreferencesSettingsRepository(context: Context) : SettingsRepository {
         update { copy(t9CompletedColor = enabled) }
     }
 
+    override fun setKeypadSideMinWidthDp(widthDp: Int) {
+        val value = widthDp.takeIf { it in KEYPAD_SIDE_WIDTH_OPTIONS } ?: KEYPAD_SIDE_LANDSCAPE_ONLY
+        preferences.edit { putInt(KEY_KEYPAD_SIDE_MIN_WIDTH_DP, value) }
+        update { copy(keypadSideMinWidthDp = value) }
+    }
+
     override fun setLongPressSwapsNoteMode(enabled: Boolean) {
         preferences.edit { putBoolean(KEY_LONG_PRESS_SWAPS_NOTE_MODE, enabled) }
         update { copy(longPressSwapsNoteMode = enabled) }
@@ -287,6 +296,8 @@ class PreferencesSettingsRepository(context: Context) : SettingsRepository {
         t9OutlineHighlight = preferences.getBoolean(KEY_T9_OUTLINE_HIGHLIGHT, false),
         t9RemainingCounts = preferences.getBoolean(KEY_T9_REMAINING_COUNTS, false),
         t9CompletedColor = preferences.getBoolean(KEY_T9_COMPLETED_COLOR, false),
+        keypadSideMinWidthDp = preferences.getInt(KEY_KEYPAD_SIDE_MIN_WIDTH_DP, KEYPAD_SIDE_LANDSCAPE_ONLY)
+            .takeIf { it in KEYPAD_SIDE_WIDTH_OPTIONS } ?: KEYPAD_SIDE_LANDSCAPE_ONLY,
         longPressSwapsNoteMode = preferences.getBoolean(KEY_LONG_PRESS_SWAPS_NOTE_MODE, true),
         quickWriteInput = preferences.getBoolean(KEY_QUICK_WRITE_INPUT, false),
         showHintDetails = preferences.getBoolean(KEY_SHOW_HINT_DETAILS, true),
@@ -347,6 +358,7 @@ class PreferencesSettingsRepository(context: Context) : SettingsRepository {
         const val KEY_T9_OUTLINE_HIGHLIGHT = "t9_outline_highlight"
         const val KEY_T9_REMAINING_COUNTS = "t9_remaining_counts"
         const val KEY_T9_COMPLETED_COLOR = "t9_completed_color"
+        const val KEY_KEYPAD_SIDE_MIN_WIDTH_DP = "keypad_side_min_width_dp"
         const val KEY_LONG_PRESS_SWAPS_NOTE_MODE = "long_press_swaps_note_mode"
         const val KEY_QUICK_WRITE_INPUT = "quick_write_input"
         const val KEY_SHOW_HINT_DETAILS = "show_hint_details"
@@ -364,3 +376,9 @@ class PreferencesSettingsRepository(context: Context) : SettingsRepository {
 
 private fun <T> enumValueAtOrDefault(values: List<T>, index: Int, default: T): T =
     values.getOrElse(index) { default }
+
+/** [AppSettings.keypadSideMinWidthDp] value meaning "only beside the board in landscape". */
+const val KEYPAD_SIDE_LANDSCAPE_ONLY = 0
+
+/** Selectable widths for [AppSettings.keypadSideMinWidthDp]; 600 matches the original layout rule. */
+val KEYPAD_SIDE_WIDTH_OPTIONS = listOf(KEYPAD_SIDE_LANDSCAPE_ONLY, 600, 700, 800, 900, 1000)

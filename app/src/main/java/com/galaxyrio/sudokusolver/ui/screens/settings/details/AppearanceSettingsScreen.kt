@@ -44,12 +44,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.galaxyrio.sudokusolver.R
 import com.galaxyrio.sudokusolver.data.settings.ThemeMode
+import com.galaxyrio.sudokusolver.data.settings.KEYPAD_SIDE_LANDSCAPE_ONLY
+import com.galaxyrio.sudokusolver.data.settings.KEYPAD_SIDE_WIDTH_OPTIONS
 import com.galaxyrio.sudokusolver.ui.screens.settings.SettingsUiState
 import com.galaxyrio.sudokusolver.ui.util.label
 import com.materialkolor.PaletteStyle
@@ -76,6 +79,7 @@ fun AppearanceSettingsScreen(
     onT9OutlineHighlightChange: (Boolean) -> Unit,
     onT9RemainingCountsChange: (Boolean) -> Unit = {},
     onT9CompletedColorChange: (Boolean) -> Unit = {},
+    onKeypadSideMinWidthChange: (Int) -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -101,6 +105,18 @@ fun AppearanceSettingsScreen(
             itemLabel = { it.label() },
             onSelect = {
                 onThemeModeChange(it)
+                dialog = null
+            },
+            onDismiss = { dialog = null },
+        )
+
+        AppearanceDialog.KEYPAD_SIDE_WIDTH -> SelectionDialog(
+            titleResource = R.string.appearance_keypad_side_width,
+            items = KEYPAD_SIDE_WIDTH_OPTIONS,
+            selectedItem = uiState.keypadSideMinWidthDp,
+            itemLabel = { keypadSideWidthLabel(it) },
+            onSelect = {
+                onKeypadSideMinWidthChange(it)
                 dialog = null
             },
             onDismiss = { dialog = null },
@@ -245,6 +261,24 @@ fun AppearanceSettingsScreen(
                     index = 5,
                     count = 6,
                     onCheckedChange = onAlternativeErrorColorChange,
+                )
+            }
+
+            item(key = "layout_heading") {
+                SettingsSectionHeading(R.string.appearance_layout_section)
+            }
+
+            item(key = "keypad_side_width") {
+                SettingsActionItem(
+                    titleResource = R.string.appearance_keypad_side_width,
+                    summary = stringResource(
+                        R.string.appearance_keypad_side_width_summary,
+                        keypadSideWidthLabel(uiState.keypadSideMinWidthDp),
+                        LocalConfiguration.current.screenWidthDp,
+                    ),
+                    index = 0,
+                    count = 1,
+                    onClick = { dialog = AppearanceDialog.KEYPAD_SIDE_WIDTH },
                 )
             }
 
@@ -585,7 +619,16 @@ private fun Color.toHexRgb(): String = "#%06X".format(toArgb() and 0xFFFFFF)
 private enum class AppearanceDialog {
     PALETTE_STYLE,
     THEME_MODE,
+    KEYPAD_SIDE_WIDTH,
 }
+
+@Composable
+private fun keypadSideWidthLabel(widthDp: Int): String =
+    if (widthDp == KEYPAD_SIDE_LANDSCAPE_ONLY) {
+        stringResource(R.string.appearance_keypad_side_landscape_only)
+    } else {
+        stringResource(R.string.appearance_keypad_side_from_width, widthDp)
+    }
 
 private val supportedPaletteStyles = listOf(
     PaletteStyle.TonalSpot,

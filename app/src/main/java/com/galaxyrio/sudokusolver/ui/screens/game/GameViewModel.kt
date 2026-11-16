@@ -89,6 +89,7 @@ data class GameUiState(
     val t9OutlineHighlight: Boolean = false,
     val t9RemainingCounts: Boolean = false,
     val t9CompletedColor: Boolean = false,
+    val keypadSideMinWidthDp: Int = 0,
     val longPressSwapsNoteMode: Boolean = true,
     val quickWriteInput: Boolean = false,
     val isEraserActive: Boolean = false,
@@ -1233,6 +1234,7 @@ private fun GameUiState.withGameSettings(settings: AppSettings): GameUiState = c
     t9OutlineHighlight = settings.t9OutlineHighlight,
     t9RemainingCounts = settings.t9RemainingCounts,
     t9CompletedColor = settings.t9CompletedColor,
+    keypadSideMinWidthDp = settings.keypadSideMinWidthDp,
     longPressSwapsNoteMode = settings.longPressSwapsNoteMode,
     quickWriteInput = settings.quickWriteInput,
     // Quick write never keeps a cell selected, so drop any selection left over from classic input.

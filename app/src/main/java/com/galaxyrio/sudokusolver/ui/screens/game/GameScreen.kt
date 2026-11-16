@@ -1174,8 +1174,11 @@ private fun AdaptiveGameContent(
     boardModifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier) {
-        // Landscape puts the keypad beside the board; portrait (including tablets) stacks it below.
-        val useSideBySideLayout = maxWidth > maxHeight
+        // Landscape always puts the keypad beside the board. Portrait stacks it below, unless the
+        // window reaches the width chosen in Appearance > Layout (0 = landscape only).
+        val sideMinWidth = uiState.keypadSideMinWidthDp
+        val useSideBySideLayout = maxWidth > maxHeight ||
+            (sideMinWidth > 0 && maxWidth >= sideMinWidth.dp)
         // In a tall, wide portrait window a full-width board would squeeze the keypad.
         val stackedBoardMaxWidth = (maxHeight - MinStackedKeypadHeight).coerceAtLeast(1.dp)
 

@@ -96,6 +96,11 @@
     <string name="appearance_position_block_summary">高亮所选单元格所在的 3 × 3 宫格</string>
     <string name="appearance_alternative_error_color">替代错误颜色</string>
     <string name="appearance_alternative_error_color_summary">红色主题下改用绿色标记错误</string>
+    <string name="appearance_layout_section">布局</string>
+    <string name="appearance_keypad_side_width">小键盘位于棋盘旁边</string>
+    <string name="appearance_keypad_side_width_summary">%1$s · 当前屏幕宽 %2$d dp</string>
+    <string name="appearance_keypad_side_landscape_only">仅横屏</string>
+    <string name="appearance_keypad_side_from_width">竖屏宽度达到 %d dp 时</string>
     <string name="appearance_t9_section">T9</string>
     <string name="appearance_t9_candidate_dots">显示候选数圆点</string>
     <string name="appearance_t9_candidate_dots_summary">在当前单元格已有候选数对应的小键盘数字上方显示圆点</string>
