@@ -27,6 +27,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Installs alongside the official app, with its own data.
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
