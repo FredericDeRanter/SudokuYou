@@ -144,7 +144,7 @@
     <string name="game_settings_long_press_swaps_note_mode">长按交换笔记状态</string>
     <string name="game_settings_long_press_swaps_note_mode_summary">长按格子或按钮时，仅本次操作使用相反的笔记状态</string>
     <string name="game_settings_quick_write_input">快速填写</string>
-    <string name="game_settings_quick_write_input_summary">先选数字，再点击格子填入。点击题目数字可切换数字；再次点击自己填的数字可将其清除</string>
+    <string name="game_settings_quick_write_input_summary">先选数字或擦除，再点击格子填入或清除。点击题目数字可切换数字；再次点击自己填的数字可将其清除。高级笔记模式（AN）下不使用快速填写</string>
     <string name="toolbar_settings_title">工具栏</string>
     <plurals name="toolbar_tool_count_summary">
         <item quantity="other">%d 个工具</item>

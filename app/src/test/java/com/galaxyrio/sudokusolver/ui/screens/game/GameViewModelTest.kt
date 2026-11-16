@@ -1141,6 +1141,106 @@ class GameViewModelTest {
         assertFalse(viewModel.uiState.value.canRedo)
     }
 
+    @Test
+    fun quickWriteEraserIsPickedLikeADigitAndClearsTappedCells() = runViewModelTest {
+        val viewModel = quickWriteViewModel()
+        advanceUntilIdle()
+        viewModel.onNumberSelected(4)
+        viewModel.onCellSelected(1, 0)
+        viewModel.onCellSelected(2, 0)
+        viewModel.toggleNoteMode()
+        viewModel.onCellSelected(3, 0)
+        viewModel.toggleNoteMode()
+
+        viewModel.eraseSelectedCell()
+        var state = viewModel.uiState.value
+        assertTrue(state.isEraserActive)
+        assertNull(state.selectedNumber)
+
+        viewModel.onCellSelected(1, 0)
+        viewModel.onCellSelected(3, 0)
+        viewModel.onCellSelected(0, 0) // given: untouched, eraser stays on
+        state = viewModel.uiState.value
+        assertEquals(Cell(), state.sudoku.getCell(1, 0))
+        assertEquals(Cell(), state.sudoku.getCell(3, 0))
+        assertEquals(4, state.sudoku.getCell(2, 0).value)
+        assertEquals(5, state.sudoku.getCell(0, 0).value)
+        assertTrue(state.isEraserActive)
+        assertNull(state.selectedCell)
+
+        // Pencil-mode eraser leaves placed digits alone.
+        viewModel.toggleNoteMode()
+        viewModel.onCellSelected(2, 0)
+        assertEquals(4, viewModel.uiState.value.sudoku.getCell(2, 0).value)
+
+        // Picking a digit, or tapping Erase again, turns the eraser off.
+        viewModel.onNumberSelected(6)
+        assertFalse(viewModel.uiState.value.isEraserActive)
+        assertEquals(6, viewModel.uiState.value.selectedNumber)
+        viewModel.eraseSelectedCell()
+        viewModel.eraseSelectedCell()
+        assertFalse(viewModel.uiState.value.isEraserActive)
+    }
+
+    @Test
+    fun advancedNoteModeTurnsQuickWriteOff() = runViewModelTest {
+        val viewModel = quickWriteViewModel()
+        advanceUntilIdle()
+        viewModel.setAdvancedMode(true)
+        assertTrue(viewModel.uiState.value.isQuickWriteActive)
+
+        viewModel.toggleAdvancedNoteMode()
+        assertFalse(viewModel.uiState.value.isQuickWriteActive)
+        // Classic behaviour: tapping a filled cell selects it instead of picking up its digit.
+        viewModel.onCellSelected(0, 0)
+        var state = viewModel.uiState.value
+        assertEquals(CellPosition(0, 0), state.selectedCell)
+        assertNull(state.selectedNumber)
+        // Pencil marks via a selected cell work again.
+        viewModel.toggleNoteMode()
+        viewModel.onCellSelected(1, 1)
+        viewModel.onAdvancedNumberSelected(7)
+        assertTrue(7 in viewModel.uiState.value.sudoku.getCell(1, 1).candidates)
+
+        // Leaving AN returns to quick write and drops the selection.
+        viewModel.toggleAdvancedNoteMode()
+        state = viewModel.uiState.value
+        assertTrue(state.isQuickWriteActive)
+        assertNull(state.selectedCell)
+    }
+
+    @Test
+    fun quickWriteTapClearsCellSelectedByHint() = runViewModelTest {
+        val target = CellRef(4, 4)
+        val detector = object : TechniqueDetector {
+            override val technique = TechniqueId.NAKED_SINGLE
+            override fun find(state: SolverState): SolveStep? =
+                if (state.valueAt(target) != 0) null else SolveStep(
+                    technique = TechniqueId.NAKED_SINGLE,
+                    placements = listOf(Placement(target, 2)),
+                )
+        }
+        val saved = SavedGame(id = 303, difficulty = Difficulty.EASY, sudoku = Sudoku())
+        val viewModel = GameViewModel(
+            gameRepository = FakeGameRepository(saved),
+            newGameDifficulty = null,
+            savedGameId = saved.id,
+            humanSolver = HumanSolver(listOf(detector)),
+            solverDispatcher = StandardTestDispatcher(testScheduler),
+            settings = MutableStateFlow(AppSettings(quickWriteInput = true)),
+        )
+        advanceUntilIdle()
+        viewModel.prepareHintTrace()
+        advanceUntilIdle()
+        assertTrue(viewModel.applyNextHintStep())
+        assertEquals(CellPosition(4, 4), viewModel.uiState.value.selectedCell)
+
+        // The next quick-write tap, even one that changes nothing, drops the hint's selection.
+        viewModel.onCellSelected(0, 0)
+        assertNull(viewModel.uiState.value.selectedCell)
+        assertEquals(2, viewModel.uiState.value.sudoku.getCell(4, 4).value)
+    }
+
     private fun quickWriteViewModel(): GameViewModel {
         val cells = MutableList(Sudoku.CELL_COUNT) { Cell() }
         cells[0] = Cell(value = 5, isFixed = true)

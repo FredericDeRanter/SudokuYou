@@ -88,10 +88,15 @@ data class GameUiState(
     val t9OutlineHighlight: Boolean = false,
     val longPressSwapsNoteMode: Boolean = true,
     val quickWriteInput: Boolean = false,
+    val isEraserActive: Boolean = false,
     val isHintDetailsRevealed: Boolean = false,
     val immediateHintRequestId: Long = 0,
     val hasPersistenceError: Boolean = false,
 ) {
+    /** Quick write applies unless advanced note mode (AN) has taken over the digit keys. */
+    val isQuickWriteActive: Boolean
+        get() = quickWriteInput && !(isAdvancedMode && isAdvancedNoteMode)
+
     val highlightedNumber: Int?
         get() = selectedNumber ?: selectedCell
             ?.let { sudoku.getCell(it.row, it.col).value }
@@ -193,6 +198,7 @@ class GameViewModel(
                 },
                 pendingLineStart = if (enabled) it.pendingLineStart else null,
                 selectedNumber = if (enabled) it.selectedNumber else null,
+                isEraserActive = it.isEraserActive && enabled,
             )
         }
     }
@@ -230,7 +236,7 @@ class GameViewModel(
             }
         }
 
-        if (state.quickWriteInput) {
+        if (state.isQuickWriteActive) {
             onQuickWriteCellTapped(state, row, col)
             return
         }
@@ -256,11 +262,12 @@ class GameViewModel(
         if (state.isLoading || state.hasLoadError || state.isComplete) return
 
         val selectedCell = state.selectedCell
-        if (selectedCell == null || state.quickWriteInput) {
+        if (selectedCell == null || state.isQuickWriteActive) {
             mutableUiState.update {
                 it.copy(
                     selectedNumber = if (it.selectedNumber == number) null else number,
                     selectedCell = null,
+                    isEraserActive = false,
                 )
             }
             return
@@ -287,6 +294,9 @@ class GameViewModel(
                 isAdvancedNoteMode = enabled,
                 isNoteMode = false,
                 selectedNumber = null,
+                isEraserActive = false,
+                // Leaving AN hands the keypad back to quick write, which never keeps a selection.
+                selectedCell = if (!enabled && it.quickWriteInput) null else it.selectedCell,
                 advancedInputTool = if (enabled) {
                     it.advancedInputTool
                 } else {
@@ -410,6 +420,7 @@ class GameViewModel(
             it.copy(
                 selectedCell = null,
                 selectedNumber = null,
+                isEraserActive = false,
                 advancedNotes = it.advancedNotes.copy(highlightedDigits = emptySet()),
                 lastAdvancedDigit = null,
                 pendingLineStart = null,
@@ -426,14 +437,28 @@ class GameViewModel(
 
     fun eraseSelectedCell() {
         val state = mutableUiState.value
+        if (state.isQuickWriteActive) {
+            // In quick write the eraser is picked like a digit, then applied to tapped cells.
+            if (state.isLoading || state.hasLoadError || state.isComplete) return
+            mutableUiState.update {
+                it.copy(
+                    isEraserActive = !it.isEraserActive,
+                    selectedNumber = null,
+                    selectedCell = null,
+                )
+            }
+            return
+        }
         val selectedCell = state.selectedCell ?: return
-        val cell = state.sudoku.getCell(selectedCell.row, selectedCell.col)
+        eraseCell(state.sudoku, selectedCell.row, selectedCell.col)
+    }
+
+    private fun eraseCell(board: Sudoku, row: Int, col: Int) {
+        val cell = board.getCell(row, col)
         if (!cell.isFixed &&
             (cell.isSolved() || cell.candidates.isNotEmpty() || cell.isCandidateSetExplicit)
         ) {
-            updateSudoku(
-                state.sudoku.setCell(selectedCell.row, selectedCell.col, value = 0)
-            )
+            updateSudoku(board.setCell(row, col, value = 0))
         }
     }
 
@@ -952,7 +977,18 @@ class GameViewModel(
         val digit = state.selectedNumber
         val noteMode = inputNoteMode
 
+        // A cell selected by an applied hint must not linger once quick-write input resumes.
+        if (state.selectedCell != null) {
+            mutableUiState.update { it.copy(selectedCell = null) }
+        }
+
         when {
+            state.isEraserActive -> {
+                // Givens are never erased; pencil mode only clears notes, never placed digits.
+                if (!cell.isFixed && !(noteMode && cell.isSolved())) {
+                    eraseCell(state.sudoku, row, col)
+                }
+            }
             // Givens (and filled cells while no digit is active) pick up their digit.
             cell.isFixed || digit == null -> {
                 if (cell.value != 0) {
@@ -1156,4 +1192,5 @@ private fun GameUiState.withGameSettings(settings: AppSettings): GameUiState = c
     quickWriteInput = settings.quickWriteInput,
     // Quick write never keeps a cell selected, so drop any selection left over from classic input.
     selectedCell = if (settings.quickWriteInput) null else selectedCell,
+    isEraserActive = isEraserActive && settings.quickWriteInput,
 )

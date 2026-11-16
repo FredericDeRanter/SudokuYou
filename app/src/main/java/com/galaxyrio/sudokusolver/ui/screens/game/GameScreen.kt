@@ -666,6 +666,7 @@ private fun GameScaffold(
             GameBottomBar(
                 tools = uiState.toolbar.visibleTools,
                 isNoteMode = uiState.isNoteMode,
+                isEraserChecked = uiState.isEraserActive.takeIf { uiState.isQuickWriteActive },
                 showBivalueHighlights = uiState.advancedNotes.highlightBivalueCandidates,
                 isAdvancedColorToolActive = uiState.isAdvancedColorToolActive,
                 selectedAdvancedColorIndex = uiState.selectedAdvancedColorIndex,
@@ -906,6 +907,8 @@ private fun GameTopBar(
 private fun GameBottomBar(
     tools: List<ToolbarTool>,
     isNoteMode: Boolean,
+    /** Checked state of the Erase button while it works as a quick-write eraser; null otherwise. */
+    isEraserChecked: Boolean?,
     showBivalueHighlights: Boolean,
     isAdvancedColorToolActive: Boolean,
     selectedAdvancedColorIndex: Int,
@@ -953,6 +956,7 @@ private fun GameBottomBar(
                     },
                     checked = when (tool) {
                         ToolbarTool.NOTES -> isNoteMode
+                        ToolbarTool.ERASE -> isEraserChecked
                         ToolbarTool.BIVALUE -> showBivalueHighlights
                         else -> null
                     },
