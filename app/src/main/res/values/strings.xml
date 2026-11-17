@@ -146,7 +146,7 @@
     <string name="game_settings_long_press_swaps_note_mode">Swap note mode on long press</string>
     <string name="game_settings_long_press_swaps_note_mode_summary">Long-press a cell or button to use the opposite note mode for that action only</string>
     <string name="game_settings_quick_write_input">Quick write</string>
-    <string name="game_settings_quick_write_input_summary">Pick a digit or Erase, then tap cells to fill or clear them. Tap a given to switch digits; tap your own digit again to remove it. Advanced note mode (AN) turns quick write off</string>
+    <string name="game_settings_quick_write_input_summary">Pick a digit or Erase, then tap cells to fill or clear them. Tap your own digit again to remove it; givens are left alone. Advanced note mode (AN) turns quick write off</string>
     <string name="toolbar_settings_title">Toolbar</string>
     <plurals name="toolbar_tool_count_summary">
         <item quantity="one">%d tool</item>

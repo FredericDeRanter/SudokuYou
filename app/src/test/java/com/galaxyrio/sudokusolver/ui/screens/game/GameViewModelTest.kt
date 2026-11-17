@@ -1085,19 +1085,28 @@ class GameViewModelTest {
     }
 
     @Test
-    fun quickWriteTappingAGivenSwitchesTheActiveDigit() = runViewModelTest {
+    fun quickWriteTappingAGivenLeavesTheActiveDigitAlone() = runViewModelTest {
         val viewModel = quickWriteViewModel()
         advanceUntilIdle()
 
+        // No digit active: a given doesn't select one.
         viewModel.onCellSelected(0, 0)
-        assertEquals(5, viewModel.uiState.value.selectedNumber)
+        assertNull(viewModel.uiState.value.selectedNumber)
 
+        // Digit active: a given neither changes it nor gets overwritten.
         viewModel.onNumberSelected(2)
         viewModel.onCellSelected(0, 0)
-        val state = viewModel.uiState.value
-        assertEquals(5, state.selectedNumber)
+        var state = viewModel.uiState.value
+        assertEquals(2, state.selectedNumber)
         assertEquals(5, state.sudoku.getCell(0, 0).value)
         assertNull(state.selectedCell)
+
+        // One of your own digits is still picked up when no digit is active.
+        viewModel.onCellSelected(1, 1)
+        viewModel.onNumberSelected(2)
+        viewModel.onCellSelected(1, 1)
+        state = viewModel.uiState.value
+        assertEquals(2, state.selectedNumber)
     }
 
     @Test

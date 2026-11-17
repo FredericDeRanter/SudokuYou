@@ -989,8 +989,10 @@ class GameViewModel(
                     eraseCell(state.sudoku, row, col)
                 }
             }
-            // Givens (and filled cells while no digit is active) pick up their digit.
-            cell.isFixed || digit == null -> {
+            // Givens are left alone and never change the active digit.
+            cell.isFixed -> Unit
+            // With no digit active, tapping one of your own digits picks it up.
+            digit == null -> {
                 if (cell.value != 0) {
                     mutableUiState.update { it.copy(selectedNumber = cell.value, selectedCell = null) }
                 }
