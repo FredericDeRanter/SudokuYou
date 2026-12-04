@@ -195,6 +195,7 @@ fun AppNavHost(
                         appContainer = appContainer,
                         newGameDifficulty = destination.difficulty,
                         onOpenTutorial = { technique -> navController.openTutorialFrom(backStackEntry, technique) },
+                        onOpenAppearance = { navController.openAppearanceFrom(backStackEntry) },
                         savedGameId = null,
                         useContainerTransform = false,
                         settingsUiState = settingsUiState,
@@ -239,6 +240,7 @@ fun AppNavHost(
                         appContainer = appContainer,
                         newGameDifficulty = null,
                         onOpenTutorial = { technique -> navController.openTutorialFrom(backStackEntry, technique) },
+                        onOpenAppearance = { navController.openAppearanceFrom(backStackEntry) },
                         savedGameId = destination.gameId,
                         useContainerTransform = destination.useContainerTransform,
                         settingsUiState = settingsUiState,
@@ -431,6 +433,7 @@ private fun GameDestinationContent(
     animatedVisibilityScope: AnimatedVisibilityScope,
     onBack: () -> Unit,
     onOpenTutorial: (TechniqueId) -> Unit,
+    onOpenAppearance: () -> Unit,
 ) {
     val gameViewModel: GameViewModel = viewModel(
         factory = GameViewModel.factory(
@@ -455,6 +458,7 @@ private fun GameDestinationContent(
         animatedVisibilityScope = animatedVisibilityScope,
         onBack = onBack,
         onOpenTutorial = onOpenTutorial,
+        onOpenAppearance = onOpenAppearance,
         modifier = Modifier.fillMaxSize(),
     )
 }
@@ -462,6 +466,13 @@ private fun GameDestinationContent(
 private fun NavHostController.openTutorialFrom(source: NavBackStackEntry, technique: TechniqueId) {
     if (currentBackStackEntry === source && source.lifecycle.currentState == Lifecycle.State.RESUMED) {
         navigate(TutorialTechniqueDestination(technique.tutorialId)) { launchSingleTop = true }
+    }
+}
+
+/** Opens the appearance settings from a game; going back returns to that game. */
+private fun NavHostController.openAppearanceFrom(source: NavBackStackEntry) {
+    if (currentBackStackEntry === source && source.lifecycle.currentState == Lifecycle.State.RESUMED) {
+        navigate(SettingsDestination(SettingsCategory.APPEARANCE)) { launchSingleTop = true }
     }
 }
 

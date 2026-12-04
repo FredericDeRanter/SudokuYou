@@ -154,6 +154,7 @@ fun GameRoute(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenTutorial: (TechniqueId) -> Unit = {},
+    onOpenAppearance: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val usageGuide = LocalUsageGuide.current
@@ -301,6 +302,7 @@ fun GameRoute(
             onToggleNoteMode = viewModel::toggleNoteMode,
             onFillCandidates = viewModel::fillCandidates,
             onClearNotes = viewModel::clearAllNotes,
+            onOpenAppearance = onOpenAppearance,
             onDeleteDraft = viewModel::deleteAdvancedDraft,
             onExportOriginal = {
                 copyToClipboard(viewModel.exportOriginalText(), originalCopiedMessage)
@@ -368,6 +370,7 @@ fun GameRoute(
                             onToggleAdvancedMode = usageGuide::next,
                             onFillCandidates = {},
                             onClearNotes = {},
+                            onOpenAppearance = {},
                             onDeleteDraft = {},
                             onExportOriginal = {},
                             onExportCurrent = {},
@@ -452,6 +455,7 @@ fun GameScreen(
     onToggleNoteMode: () -> Unit,
     onFillCandidates: () -> Unit,
     onClearNotes: () -> Unit,
+    onOpenAppearance: () -> Unit,
     onDeleteDraft: () -> Unit,
     onExportOriginal: () -> Unit,
     onExportCurrent: () -> Unit,
@@ -506,6 +510,7 @@ fun GameScreen(
                 onToggleNoteMode = onToggleNoteMode,
                 onFillCandidates = onFillCandidates,
                 onClearNotes = onClearNotes,
+                onOpenAppearance = onOpenAppearance,
                 onDeleteDraft = onDeleteDraft,
                 onExportOriginal = onExportOriginal,
                 onExportCurrent = onExportCurrent,
@@ -613,6 +618,7 @@ private fun GameScaffold(
     onToggleNoteMode: () -> Unit,
     onFillCandidates: () -> Unit,
     onClearNotes: () -> Unit,
+    onOpenAppearance: () -> Unit,
     onDeleteDraft: () -> Unit,
     onExportOriginal: () -> Unit,
     onExportCurrent: () -> Unit,
@@ -654,6 +660,7 @@ private fun GameScaffold(
                         onAdvancedModeChange = onAdvancedModeChange,
                         onFillCandidates = onFillCandidates,
                         onClearNotes = onClearNotes,
+                        onOpenAppearance = onOpenAppearance,
                         onDeleteDraft = onDeleteDraft,
                         onExportOriginal = onExportOriginal,
                         onExportCurrent = onExportCurrent,
@@ -755,6 +762,7 @@ private fun GameMenuItems(
     onToggleAdvancedMode: () -> Unit,
     onFillCandidates: () -> Unit,
     onClearNotes: () -> Unit,
+    onOpenAppearance: () -> Unit,
     onDeleteDraft: () -> Unit,
     onExportOriginal: () -> Unit,
     onExportCurrent: () -> Unit,
@@ -793,6 +801,12 @@ private fun GameMenuItems(
         onClick = onExportCurrent,
     )
     HorizontalDivider()
+    // Opens the appearance settings; going back returns to this game with the new look.
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.appearance_title)) },
+        onClick = onOpenAppearance,
+    )
+    HorizontalDivider()
     DropdownMenuItem(
         text = { Text(stringResource(R.string.game_restart)) },
         enabled = gameActionsEnabled,
@@ -812,6 +826,7 @@ private fun GameTopBar(
     onAdvancedModeChange: (Boolean) -> Unit,
     onFillCandidates: () -> Unit,
     onClearNotes: () -> Unit,
+    onOpenAppearance: () -> Unit,
     onDeleteDraft: () -> Unit,
     onExportOriginal: () -> Unit,
     onExportCurrent: () -> Unit,
@@ -864,6 +879,7 @@ private fun GameTopBar(
                             },
                             onFillCandidates = { onFillCandidates(); menuExpanded = false },
                             onClearNotes = { onClearNotes(); menuExpanded = false },
+                            onOpenAppearance = { menuExpanded = false; onOpenAppearance() },
                             onDeleteDraft = { onDeleteDraft(); menuExpanded = false },
                             onExportOriginal = { onExportOriginal(); menuExpanded = false },
                             onExportCurrent = { onExportCurrent(); menuExpanded = false },
