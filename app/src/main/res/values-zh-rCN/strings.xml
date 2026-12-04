@@ -76,6 +76,7 @@
     <string name="settings_about_summary">版本与应用信息</string>
 
     <string name="appearance_title">外观与体验</string>
+    <string name="appearance_preview_description">使用当前设置的棋盘和数字键盘颜色预览</string>
     <string name="appearance_theme_section">主题</string>
     <string name="appearance_board_section">棋盘</string>
     <string name="appearance_accent_color">强调色</string>

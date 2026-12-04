@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -53,6 +54,9 @@ import com.galaxyrio.sudokusolver.R
 import com.galaxyrio.sudokusolver.data.settings.ThemeMode
 import com.galaxyrio.sudokusolver.data.settings.KEYPAD_SIDE_LANDSCAPE_ONLY
 import com.galaxyrio.sudokusolver.data.settings.KEYPAD_SIDE_WIDTH_OPTIONS
+import com.galaxyrio.sudokusolver.ui.components.BoardConfig
+import com.galaxyrio.sudokusolver.ui.components.NumberPadSample
+import com.galaxyrio.sudokusolver.ui.components.SudokuBoardSample
 import com.galaxyrio.sudokusolver.ui.screens.settings.SettingsUiState
 import com.galaxyrio.sudokusolver.ui.util.label
 import com.materialkolor.PaletteStyle
@@ -137,6 +141,17 @@ fun AppearanceSettingsScreen(
                 .padding(innerPadding)
                 .padding(horizontal = 16.dp),
         ) {
+            // Pinned while the list scrolls, so every change can be judged on real cells and keys.
+            stickyHeader(key = "preview") {
+                AppearancePreview(
+                    uiState = uiState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .padding(bottom = 8.dp),
+                )
+            }
+
             item(key = "theme_heading") {
                 SettingsSectionHeading(R.string.appearance_theme_section)
             }
@@ -343,6 +358,55 @@ fun AppearanceSettingsScreen(
 
             item(key = "bottom_spacing") {
                 Spacer(modifier = Modifier.height(24.dp))
+            }
+        }
+    }
+}
+
+/**
+ * Sample board cells and keypad keys drawn with the game's own components and the current
+ * settings. The surface uses the game screen's background so colors read as they do in play.
+ */
+@Composable
+private fun AppearancePreview(
+    uiState: SettingsUiState,
+    modifier: Modifier = Modifier,
+) {
+    // Match a phone's in-game cell size: digits and notes use fixed text sizes.
+    val cellSize = (LocalConfiguration.current.screenWidthDp.dp / 9).coerceIn(32.dp, 56.dp)
+    val description = stringResource(R.string.appearance_preview_description)
+    Box(modifier = modifier) {
+        Surface(
+            color = MaterialTheme.colorScheme.background,
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clearAndSetSemantics { contentDescription = description },
+        ) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SudokuBoardSample(
+                    config = BoardConfig(
+                        useHighContrastColors = uiState.highContrastColors,
+                        useHighContrastFont = uiState.highContrastFont,
+                        highlightCross = uiState.positionLines,
+                        highlightBlock = uiState.positionBlock,
+                        useAltErrorColor = uiState.alternativeErrorColor,
+                    ),
+                    cellSize = cellSize,
+                )
+                NumberPadSample(
+                    shapeHighlight = uiState.t9ShapeHighlight,
+                    outlineHighlight = uiState.t9OutlineHighlight,
+                    showRemainingCounts = uiState.t9RemainingCounts,
+                    showCompletedColor = uiState.t9CompletedColor,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(cellSize * 1.5f),
+                )
             }
         }
     }

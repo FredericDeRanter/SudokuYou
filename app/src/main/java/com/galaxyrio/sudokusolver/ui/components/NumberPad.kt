@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -617,6 +618,55 @@ private fun LineToolGlyph(
         )
     }
 }
+
+/**
+ * Three keypad buttons drawn with the real [NumberButton]: a normal digit, the selected digit and a
+ * completed digit, following the keypad appearance settings. Used as a preview in settings.
+ */
+@Composable
+internal fun NumberPadSample(
+    shapeHighlight: Boolean,
+    outlineHighlight: Boolean,
+    showRemainingCounts: Boolean,
+    showCompletedColor: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val samples = listOf(
+        SampleButton(number = 1, remaining = 5),
+        SampleButton(number = 7, remaining = 2, isSelected = true),
+        SampleButton(number = 9, remaining = 0, isCompleted = true),
+    )
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.HorizontalArrangement.spacing),
+    ) {
+        samples.forEach { sample ->
+            NumberButton(
+                number = sample.number,
+                isSelected = sample.isSelected,
+                showCandidateDot = false,
+                remaining = sample.remaining.takeIf { showRemainingCounts },
+                isCompleted = sample.isCompleted && showCompletedColor,
+                shapeHighlight = shapeHighlight,
+                outlineHighlight = outlineHighlight,
+                onButtonLongClick = null,
+                onClick = {},
+                interactionSource = remember { MutableInteractionSource() },
+                contentPadding = PaddingValues(0.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+            )
+        }
+    }
+}
+
+private data class SampleButton(
+    val number: Int,
+    val remaining: Int,
+    val isSelected: Boolean = false,
+    val isCompleted: Boolean = false,
+)
 
 @Composable
 private fun NumberButton(

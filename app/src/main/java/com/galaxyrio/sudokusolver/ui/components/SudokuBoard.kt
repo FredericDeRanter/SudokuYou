@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.galaxyrio.sudokusolver.R
@@ -243,6 +245,93 @@ fun SudokuBoard(
         }
     }
 }
+
+/** One cell of [SudokuBoardSample]; `isCross` marks the selected cell's row or column. */
+private data class SampleCell(
+    val value: Int? = null,
+    val candidates: Set<Int> = emptySet(),
+    val isFixed: Boolean = false,
+    val isError: Boolean = false,
+    val isSelected: Boolean = false,
+    val isCross: Boolean = false,
+)
+
+/**
+ * Fixed 3×3 cells from a game, selected on an entered 7, drawn with the board's own cell rendering
+ * so appearance settings can be judged without opening a game. It shows given and entered digits,
+ * the selection with its row/column highlight, matching digits, notes with a matching note, and an
+ * error. Cells are drawn at [cellSize] because digits and notes use fixed text sizes.
+ */
+@Composable
+internal fun SudokuBoardSample(
+    config: BoardConfig,
+    cellSize: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val boardColor = colorScheme.onSurface
+    val lineColor = lerp(boardColor, colorScheme.surface, 0.5f)
+    val thickLine = 2.dp
+    val thinLine = 0.6.dp
+    val shape = RoundedCornerShape(8.dp)
+    val highlightNumbers = setOf(SAMPLE_SELECTED_DIGIT)
+
+    Column(
+        modifier = modifier
+            .background(boardColor, shape)
+            .clip(shape)
+            .padding(thickLine)
+            .background(lineColor),
+        verticalArrangement = Arrangement.spacedBy(thinLine),
+    ) {
+        sampleCells.forEach { rowCells ->
+            Row(horizontalArrangement = Arrangement.spacedBy(thinLine)) {
+                rowCells.forEach { cell ->
+                    SudokuCell(
+                        value = cell.value,
+                        candidates = cell.candidates,
+                        errorCandidates = emptySet(),
+                        isFixed = cell.isFixed,
+                        isSelected = cell.isSelected,
+                        isError = cell.isError,
+                        highlightNumbers = highlightNumbers,
+                        highlightAllCandidates = false,
+                        annotationColor = null,
+                        candidateAnnotationColors = emptyMap(),
+                        isValueHighlighted = cell.value == SAMPLE_SELECTED_DIGIT,
+                        isSelectedCross = cell.isCross,
+                        isSelectedBlock = false,
+                        contentDescription = "",
+                        onClick = {},
+                        onLongClick = null,
+                        config = config,
+                        modifier = Modifier.size(cellSize),
+                    )
+                }
+            }
+        }
+    }
+}
+
+private const val SAMPLE_SELECTED_DIGIT = 7
+
+private val sampleCells = listOf(
+    listOf(
+        SampleCell(value = 5, isFixed = true, isCross = true),
+        SampleCell(candidates = setOf(1, 2, 4)),
+        SampleCell(value = 7, isFixed = true),
+    ),
+    listOf(
+        SampleCell(value = 7, isSelected = true, isCross = true),
+        SampleCell(value = 3, isFixed = true, isCross = true),
+        SampleCell(candidates = setOf(2, 7, 9), isCross = true),
+    ),
+    listOf(
+        SampleCell(value = 8, isCross = true),
+        SampleCell(value = 6, isError = true),
+        SampleCell(candidates = setOf(3, 7, 8)),
+    ),
+)
 
 @Composable
 private fun SudokuCell(

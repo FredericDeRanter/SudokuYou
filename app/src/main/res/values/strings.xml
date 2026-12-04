@@ -78,6 +78,7 @@
     <string name="settings_about_summary">Version and app information</string>
 
     <string name="appearance_title">Look &amp; feel</string>
+    <string name="appearance_preview_description">Preview of board and keypad colors with the current settings</string>
     <string name="appearance_theme_section">Theme</string>
     <string name="appearance_board_section">Board</string>
     <string name="appearance_accent_color">Accent color</string>
