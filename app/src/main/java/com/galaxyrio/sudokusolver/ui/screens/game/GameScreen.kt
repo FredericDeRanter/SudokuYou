@@ -1179,8 +1179,16 @@ private fun AdaptiveGameContent(
         val sideMinWidth = uiState.keypadSideMinWidthDp
         val useSideBySideLayout = maxWidth > maxHeight ||
             (sideMinWidth > 0 && maxWidth >= sideMinWidth.dp)
-        // In a tall, wide portrait window a full-width board would squeeze the keypad.
-        val stackedBoardMaxWidth = (maxHeight - MinStackedKeypadHeight).coerceAtLeast(1.dp)
+        // Phone-width windows give the board the full width and the keypad the rest. Wider
+        // windows (tablets in portrait) keep margins, a roomier keypad and a capped board, so
+        // the board does not feel oversized.
+        val isCompactWidth = maxWidth < CompactWidthBreakpoint
+        val stackedBoardMargin = if (isCompactWidth) 0.dp else 16.dp
+        val stackedBoardMaxWidth = if (isCompactWidth) {
+            maxHeight - CompactStackedKeypadHeight
+        } else {
+            minOf(maxHeight - WideStackedKeypadHeight, WideStackedBoardMaxSize + stackedBoardMargin * 2)
+        }.coerceAtLeast(1.dp)
 
         if (useSideBySideLayout) {
             // A weighted child otherwise receives a fixed width, forcing its square board
@@ -1259,9 +1267,9 @@ private fun AdaptiveGameContent(
                         .widthIn(max = stackedBoardMaxWidth)
                         .fillMaxWidth()
                         .padding(
-                            start = 16.dp,
-                            top = 4.dp,
-                            end = 16.dp,
+                            start = stackedBoardMargin,
+                            top = if (isCompactWidth) 0.dp else 4.dp,
+                            end = stackedBoardMargin,
                             bottom = 4.dp,
                         )
                         .then(boardModifier),
@@ -1525,5 +1533,15 @@ private fun CompletedGame(elapsedTime: String) {
     }
 }
 
-/** Room the stacked (portrait) layout keeps for the keypad below the board. */
-private val MinStackedKeypadHeight = 280.dp
+/** Below this window width (Material's compact class) the stacked board runs edge to edge. */
+private val CompactWidthBreakpoint = 600.dp
+
+/**
+ * Room the stacked (portrait) layout keeps for the keypad below the board on phones. Kept small
+ * so the board gets the full width; the number pads scale down to the space they are given.
+ */
+private val CompactStackedKeypadHeight = 180.dp
+
+/** Keypad room and board size limit for stacked layouts in wider windows (tablets). */
+private val WideStackedKeypadHeight = 280.dp
+private val WideStackedBoardMaxSize = 560.dp
