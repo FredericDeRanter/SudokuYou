@@ -18,6 +18,7 @@ enum class PaletteStyleOption {
     EXPRESSIVE,
     RAINBOW,
     FRUIT_SALAD,
+    /** Retired from the picker; kept because the choice is stored by ordinal. */
     MONOCHROME,
     FIDELITY,
     CONTENT,

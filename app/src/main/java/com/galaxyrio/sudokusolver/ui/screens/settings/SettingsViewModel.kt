@@ -172,7 +172,8 @@ private fun PaletteStyleOption.asUiStyle(): PaletteStyle = when (this) {
     PaletteStyleOption.EXPRESSIVE -> PaletteStyle.Expressive
     PaletteStyleOption.RAINBOW -> PaletteStyle.Rainbow
     PaletteStyleOption.FRUIT_SALAD -> PaletteStyle.FruitSalad
-    PaletteStyleOption.MONOCHROME -> PaletteStyle.Monochrome
+    // Monochrome is no longer offered; a stored choice falls back to the default style.
+    PaletteStyleOption.MONOCHROME -> PaletteStyle.TonalSpot
     PaletteStyleOption.FIDELITY -> PaletteStyle.Fidelity
     PaletteStyleOption.CONTENT -> PaletteStyle.Content
 }

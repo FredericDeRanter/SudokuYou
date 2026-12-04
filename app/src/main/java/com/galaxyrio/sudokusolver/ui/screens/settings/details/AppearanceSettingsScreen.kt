@@ -701,7 +701,6 @@ private val supportedPaletteStyles = listOf(
     PaletteStyle.Expressive,
     PaletteStyle.Rainbow,
     PaletteStyle.FruitSalad,
-    PaletteStyle.Monochrome,
     PaletteStyle.Fidelity,
     PaletteStyle.Content,
 )
