@@ -1,7 +1,9 @@
 package com.galaxyrio.sudokusolver.ui.screens.game
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -34,6 +36,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -162,6 +165,7 @@ class GameViewModel(
     private val humanSolver: HumanSolver = HumanSolver(),
     private val solverDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val settings: StateFlow<AppSettings> = MutableStateFlow(AppSettings()),
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
     private val solutionResolver = PuzzleSolutionResolver()
     private var latestSettings = settings.value
@@ -976,11 +980,15 @@ class GameViewModel(
         viewModelScope.launch {
             try {
                 val game = if (savedGameId == null) {
-                    gameRepository.createGame(
+                    // After Android kills the app, the restored route still says "new game".
+                    // Reopen the game this screen already created instead of making another.
+                    val createdGame = savedStateHandle.get<Long>(CREATED_GAME_ID_KEY)
+                        ?.let { gameRepository.getGame(it) }
+                    createdGame ?: gameRepository.createGame(
                         requireNotNull(newGameDifficulty) {
                             "A new game requires a difficulty."
                         }
-                    )
+                    ).also { savedStateHandle[CREATED_GAME_ID_KEY] = it.id }
                 } else {
                     requireNotNull(gameRepository.getGame(savedGameId)) {
                         "Saved game $savedGameId does not exist."
@@ -1188,8 +1196,11 @@ class GameViewModel(
         val previousJob = persistenceJob
         persistenceJob = viewModelScope.launch {
             try {
-                previousJob?.join()
-                block()
+                // Leaving the game cancels viewModelScope; the save started in onPause must still finish.
+                withContext(NonCancellable) {
+                    previousJob?.join()
+                    block()
+                }
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
@@ -1199,6 +1210,8 @@ class GameViewModel(
     }
 
     companion object {
+        private const val CREATED_GAME_ID_KEY = "created_game_id"
+
         fun factory(
             repository: GameRepository,
             newGameDifficulty: Difficulty?,
@@ -1211,6 +1224,7 @@ class GameViewModel(
                     newGameDifficulty = newGameDifficulty,
                     savedGameId = savedGameId,
                     settings = settings,
+                    savedStateHandle = createSavedStateHandle(),
                 )
             }
         }

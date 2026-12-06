@@ -1,5 +1,6 @@
 package com.galaxyrio.sudokusolver.ui.screens.game
 
+import androidx.lifecycle.SavedStateHandle
 import com.galaxyrio.sudokusolver.data.GameRepository
 import com.galaxyrio.sudokusolver.data.settings.AppSettings
 import com.galaxyrio.sudokusolver.data.settings.CoordinateNotation
@@ -74,6 +75,42 @@ class GameViewModelTest {
         assertEquals(before.selectedCell, after.selectedCell)
         assertEquals(before.selectedNumber, after.selectedNumber)
         assertEquals(before.canUndo, after.canUndo)
+    }
+
+    @Test
+    fun newGameIsReopenedInsteadOfRecreatedAfterProcessDeath() = runViewModelTest {
+        val repository = FakeGameRepository()
+        val savedState = SavedStateHandle()
+        val first = GameViewModel(repository, Difficulty.EASY, null, savedStateHandle = savedState)
+        advanceUntilIdle()
+        first.onNumberSelected(4)
+        first.onCellSelected(0, 0)
+        advanceUntilIdle()
+        val played = first.uiState.value
+        assertEquals(1, repository.createCount)
+
+        // Android restores the same "new game" route together with the saved state.
+        val restored = GameViewModel(repository, Difficulty.EASY, null, savedStateHandle = savedState)
+        advanceUntilIdle()
+
+        assertEquals(1, repository.createCount)
+        assertEquals(played.gameId, restored.uiState.value.gameId)
+        assertEquals(played.sudoku, restored.uiState.value.sudoku)
+    }
+
+    @Test
+    fun newGameIsCreatedAgainWhenTheRestoredGameWasDeleted() = runViewModelTest {
+        val repository = FakeGameRepository()
+        val savedState = SavedStateHandle()
+        val first = GameViewModel(repository, Difficulty.EASY, null, savedStateHandle = savedState)
+        advanceUntilIdle()
+        repository.deleteGame(requireNotNull(first.uiState.value.gameId))
+
+        val restored = GameViewModel(repository, Difficulty.EASY, null, savedStateHandle = savedState)
+        advanceUntilIdle()
+
+        assertEquals(2, repository.createCount)
+        assertFalse(restored.uiState.value.hasLoadError)
     }
 
     @Test
@@ -1345,6 +1382,7 @@ class GameViewModelTest {
         val savedGamesHistory = mutableListOf<SavedGame>()
         val deletedIds = mutableListOf<Long>()
         var createdDifficulty: Difficulty? = null
+        var createCount = 0
         var failSaves: Boolean = false
 
         override suspend fun getGame(id: Long): SavedGame? =
@@ -1352,6 +1390,7 @@ class GameViewModelTest {
 
         override suspend fun createGame(difficulty: Difficulty): SavedGame {
             createdDifficulty = difficulty
+            createCount++
             return SavedGame(
                 id = 1,
                 difficulty = difficulty,
