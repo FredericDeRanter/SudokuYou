@@ -23,21 +23,21 @@ class OfflineGameRepositoryTest {
             puzzleInventory = inventory,
         )
 
-        val game = repository.createGame(Difficulty.HARD)
+        val game = repository.createGame(Difficulty.DIFFICULT)
 
-        assertEquals(Difficulty.HARD, game.difficulty)
+        assertEquals(Difficulty.DIFFICULT, game.difficulty)
         assertEquals(cachedPuzzle, game.sudoku)
         assertEquals(SOLUTION, game.solution?.digits?.joinToString(separator = ""))
         assertEquals(1L, game.id)
-        assertEquals(listOf(Difficulty.HARD), inventory.takenDifficulties)
-        assertEquals(listOf(Difficulty.HARD), inventory.refillRequests)
+        assertEquals(listOf(Difficulty.DIFFICULT), inventory.takenDifficulties)
+        assertEquals(listOf(Difficulty.DIFFICULT), inventory.refillRequests)
     }
 
     @Test
     fun openingLegacyGameCalculatesAndPersistsItsSolutionOnce() = runTest {
         val legacyGame = GameEntity(
             id = 9,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = Sudoku.fromGridString(PUZZLE),
             solution = null,
         )

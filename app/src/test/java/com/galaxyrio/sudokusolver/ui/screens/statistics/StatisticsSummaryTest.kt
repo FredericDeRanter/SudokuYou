@@ -16,7 +16,7 @@ class StatisticsSummaryTest {
             bestCompletionTimeSeconds = 100,
         ),
         GameStatistics(
-            difficulty = Difficulty.HARD,
+            difficulty = Difficulty.DIFFICULT,
             totalPlayTimeSeconds = 700,
             gamesStarted = 2,
             gamesCompleted = 1,

@@ -59,53 +59,66 @@ class HumanSolver(
         private const val DEFAULT_MAX_STEPS = 1_000
 
         /**
-         * Deterministic, easiest-first order. Technique tiers follow the agreed Sudoku Coach
-         * boundaries so the same trace can also rate generated puzzles.
+         * Deterministic, easiest-first order. The same trace rates generated puzzles, so the
+         * order must never try a technique before one of a lower level; the levels are listed in
+         * `StepDifficulty.kt`, and a test checks this list against them.
          */
         fun defaultDetectors(): List<TechniqueDetector> = listOf(
+            // Simple
             LastDigitDetector(),
+            HiddenSingleDetector(houseTypes = setOf(HouseType.BOX)),
+            // Easy
+            HiddenSingleDetector(houseTypes = setOf(HouseType.ROW, HouseType.COLUMN)),
+            // Moderate
             NakedSingleDetector(),
-            HiddenSingleDetector(),
-            NakedSubsetDetector(subsetSize = 2),
-            HiddenSubsetDetector(subsetSize = 2),
+            PointingCandidatesDetector(directOnly = true),
+            // Intricate
             PointingCandidatesDetector(),
             ClaimingCandidatesDetector(),
+            NakedSubsetDetector(subsetSize = 2),
+            // Difficult
+            HiddenSubsetDetector(subsetSize = 2),
             NakedSubsetDetector(subsetSize = 3),
-            HiddenSubsetDetector(subsetSize = 3),
-            NakedSubsetDetector(subsetSize = 4),
-            HiddenSubsetDetector(subsetSize = 4),
             BasicFishDetector(size = 2),
+            RemotePairDetector(),
+            UniqueRectangleDetector(UniqueRectangleDetector.BASIC_TYPES),
+            BugPlusOneDetector(),
+            // Annoying
+            HiddenSubsetDetector(subsetSize = 3),
             SkyscraperDetector(),
             TwoStringKiteDetector(),
             TurbotCraneDetector(),
+            FinnedFishDetector(size = 2),
+            BasicFishDetector(size = 3),
+            WWingDetector(),
+            EmptyRectangleDetector(),
+            FinnedFishDetector(size = 3),
+            // Devious
             XYWingDetector(),
             XYZWingDetector(),
-            WWingDetector(),
-            FinnedFishDetector(size = 2),
-            RemotePairDetector(),
-            ChuteRemotePairDetector(),
-            SimpleColoringDetector(),
-            EmptyRectangleDetector(),
-            BasicFishDetector(size = 3),
-            UniqueRectangleDetector(),
             BasicFishDetector(size = 4),
-            FinnedFishDetector(size = 3),
-            FinnedFishDetector(size = 4),
-            BugPlusOneDetector(),
-            XChainDetector(),
             WXYZWingDetector(),
-            SueDeCoqDetector(subsetSize = 2),
-            SueDeCoqDetector(subsetSize = 3),
+            ChuteRemotePairDetector(),
+            UniqueRectangleDetector(UniqueRectangleDetector.EXTENDED_TYPES),
+            // Fiendish
+            NakedSubsetDetector(subsetSize = 4),
+            HiddenSubsetDetector(subsetSize = 4),
+            SimpleColoringDetector(),
+            FinnedFishDetector(size = 4),
+            XChainDetector(),
+            GroupedXChainDetector(),
             NYWingDetector(size = 5),
             NYWingDetector(size = 6),
             NYWingDetector(size = 7),
             NYWingDetector(size = 8),
             NYWingDetector(size = 9),
+            XYChainDetector(),
+            // Diabolical
+            SueDeCoqDetector(subsetSize = 2),
+            SueDeCoqDetector(subsetSize = 3),
             BasicFishDetector(size = 5),
             BasicFishDetector(size = 6),
             BasicFishDetector(size = 7),
-            GroupedXChainDetector(),
-            XYChainDetector(),
             ThreeDMedusaDetector(),
             AicDetector(),
             ForcingChainDetector(),

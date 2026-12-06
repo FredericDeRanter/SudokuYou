@@ -48,11 +48,18 @@ class NakedSingleDetector : TechniqueDetector {
     }
 }
 
-class HiddenSingleDetector : TechniqueDetector {
+/**
+ * [houseTypes] limits the search, so the solver can look in boxes (easiest to spot) before rows
+ * and columns.
+ */
+class HiddenSingleDetector(
+    private val houseTypes: Set<HouseType> = HouseType.entries.toSet(),
+) : TechniqueDetector {
     override val technique: TechniqueId = TechniqueId.HIDDEN_SINGLE
 
     override fun find(state: SolverState): SolveStep? {
         for (house in orderedHouses) {
+            if (house.type !in houseTypes) continue
             val cells = house.cells()
             val solved = cells.map(state::valueAt).filter { it != 0 }.toSet()
             for (digit in 1..Sudoku.GRID_SIZE) {
@@ -225,8 +232,18 @@ class HiddenSubsetDetector(
     }
 }
 
-class PointingCandidatesDetector : TechniqueDetector {
+/**
+ * With [directOnly], only reports a pointing move whose eliminations immediately leave a single
+ * somewhere. That kind is easier than one that merely clears candidates, so the solver tries it
+ * first.
+ */
+class PointingCandidatesDetector(
+    private val directOnly: Boolean = false,
+) : TechniqueDetector {
     override val technique: TechniqueId = TechniqueId.POINTING_PAIR
+
+    private val singleDetectors: List<TechniqueDetector> =
+        listOf(LastDigitDetector(), HiddenSingleDetector(), NakedSingleDetector())
 
     override fun find(state: SolverState): SolveStep? {
         repeat(Sudoku.GRID_SIZE) { boxIndex ->
@@ -252,7 +269,7 @@ class PointingCandidatesDetector : TechniqueDetector {
                     .map { cell -> CandidateElimination(CandidateRef(cell, digit)) }
                 if (eliminations.isEmpty()) continue
 
-                return SolveStep(
+                val step = SolveStep(
                     technique = if (causeCells.size == 2) {
                         TechniqueId.POINTING_PAIR
                     } else {
@@ -268,6 +285,11 @@ class PointingCandidatesDetector : TechniqueDetector {
                         houses = listOf(box, targetHouse),
                     ),
                 )
+                if (directOnly) {
+                    val after = state.apply(step)
+                    if (singleDetectors.none { it.find(after) != null }) continue
+                }
+                return step
             }
         }
         return null

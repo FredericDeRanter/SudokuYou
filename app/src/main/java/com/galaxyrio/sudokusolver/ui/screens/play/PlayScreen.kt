@@ -41,7 +41,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -95,10 +94,12 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -522,24 +523,22 @@ private fun PlayFabMenu(
                     label = difficulty.label(),
                     onClick = { onStartGame(difficulty) },
                 ),
-                icon = { DifficultyStarsIcon(starCount = index + 1) },
+                icon = { DifficultyLevelIcon(level = index + 1) },
                 text = { Text(difficulty.label()) },
             )
         }
     }
 }
 
+/** The level's position on the scale, 1 being the easiest; the label next to it names it. */
 @Composable
-private fun DifficultyStarsIcon(starCount: Int) {
-    Row(horizontalArrangement = Arrangement.spacedBy((-2).dp)) {
-        repeat(starCount) {
-            Icon(
-                imageVector = Icons.Default.Star,
-                contentDescription = null,
-                modifier = Modifier.size(13.dp),
-            )
-        }
-    }
+private fun DifficultyLevelIcon(level: Int) {
+    Text(
+        text = level.toString(),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.clearAndSetSemantics {},
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

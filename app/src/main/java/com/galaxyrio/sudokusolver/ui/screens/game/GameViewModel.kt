@@ -62,7 +62,7 @@ data class GameUiState(
     val isLoading: Boolean = true,
     val hasLoadError: Boolean = false,
     val gameId: Long? = null,
-    val difficulty: Difficulty = Difficulty.MEDIUM,
+    val difficulty: Difficulty = Difficulty.MODERATE,
     val sudoku: Sudoku = Sudoku(),
     val timeSpentSeconds: Long = 0,
     val selectedCell: CellPosition? = null,
@@ -175,7 +175,7 @@ class GameViewModel(
         get() = inputNoteModeOverride ?: mutableUiState.value.isNoteMode
 
     private val mutableUiState = MutableStateFlow(
-        GameUiState(difficulty = newGameDifficulty ?: Difficulty.MEDIUM)
+        GameUiState(difficulty = newGameDifficulty ?: Difficulty.MODERATE)
             .withGameSettings(latestSettings)
     )
     val uiState: StateFlow<GameUiState> = mutableUiState.asStateFlow()
@@ -974,7 +974,7 @@ class GameViewModel(
         redoHistory.clear()
         mutableUiState.value = GameUiState(
             isLoading = true,
-            difficulty = newGameDifficulty ?: Difficulty.MEDIUM,
+            difficulty = newGameDifficulty ?: Difficulty.MODERATE,
         ).withGameSettings(latestSettings)
 
         viewModelScope.launch {

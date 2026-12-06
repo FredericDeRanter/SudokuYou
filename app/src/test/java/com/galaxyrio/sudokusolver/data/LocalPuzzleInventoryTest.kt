@@ -20,7 +20,7 @@ class LocalPuzzleInventoryTest {
         val dao = FakePuzzleInventoryDao()
         dao.insert(
             PuzzleInventoryEntity(
-                difficulty = Difficulty.HARD,
+                difficulty = Difficulty.DIFFICULT,
                 sudoku = puzzle(1),
                 fingerprint = "old-rating",
                 generatorVersion = 1,
@@ -34,8 +34,8 @@ class LocalPuzzleInventoryTest {
             generatePuzzle = { puzzle(2) },
         )
 
-        assertNull(inventory.take(Difficulty.HARD))
-        assertEquals(0, dao.count(Difficulty.HARD, 1))
+        assertNull(inventory.take(Difficulty.DIFFICULT))
+        assertEquals(0, dao.count(Difficulty.DIFFICULT, 1))
     }
 
     @Test
@@ -54,9 +54,9 @@ class LocalPuzzleInventoryTest {
             currentTimeMillis = { puzzleNumber.toLong() },
         )
 
-        inventory.refillNow(priority = Difficulty.HARD)
+        inventory.refillNow(priority = Difficulty.DIFFICULT)
 
-        assertEquals(Difficulty.HARD, generatedDifficulties.first())
+        assertEquals(Difficulty.DIFFICULT, generatedDifficulties.first())
         Difficulty.entries.forEach { difficulty ->
             assertEquals(
                 LocalPuzzleInventory.MAXIMUM_STOCK_PER_DIFFICULTY,
@@ -65,7 +65,10 @@ class LocalPuzzleInventoryTest {
         }
 
         inventory.refillNow(priority = Difficulty.EASY)
-        assertEquals(8, generatedDifficulties.size)
+        assertEquals(
+            Difficulty.entries.size * LocalPuzzleInventory.MAXIMUM_STOCK_PER_DIFFICULTY,
+            generatedDifficulties.size,
+        )
     }
 
     @Test
@@ -78,18 +81,18 @@ class LocalPuzzleInventoryTest {
             generationDispatcher = UnconfinedTestDispatcher(testScheduler),
             generatePuzzle = { puzzle(++puzzleNumber) },
         )
-        inventory.refillNow(priority = Difficulty.MEDIUM)
+        inventory.refillNow(priority = Difficulty.MODERATE)
 
-        assertNotNull(inventory.take(Difficulty.MEDIUM))
+        assertNotNull(inventory.take(Difficulty.MODERATE))
         assertEquals(
             1,
-            dao.count(Difficulty.MEDIUM, LocalPuzzleInventory.GENERATOR_VERSION),
+            dao.count(Difficulty.MODERATE, LocalPuzzleInventory.GENERATOR_VERSION),
         )
 
-        inventory.refillNow(priority = Difficulty.MEDIUM)
+        inventory.refillNow(priority = Difficulty.MODERATE)
         assertEquals(
             2,
-            dao.count(Difficulty.MEDIUM, LocalPuzzleInventory.GENERATOR_VERSION),
+            dao.count(Difficulty.MODERATE, LocalPuzzleInventory.GENERATOR_VERSION),
         )
     }
 

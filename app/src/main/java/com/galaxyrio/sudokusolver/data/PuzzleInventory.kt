@@ -103,7 +103,8 @@ class LocalPuzzleInventory(
 
     companion object {
         const val MAXIMUM_STOCK_PER_DIFFICULTY = 2
-        // Technique coverage and search order affect ratings, so older stock must be regenerated.
-        const val GENERATOR_VERSION = 2
+        // Technique coverage, search order and the level list affect ratings, so older stock
+        // must be regenerated. Version 3: nine levels instead of four.
+        const val GENERATOR_VERSION = 3
     }
 }

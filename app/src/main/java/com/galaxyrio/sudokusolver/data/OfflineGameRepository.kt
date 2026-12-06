@@ -72,7 +72,7 @@ class OfflineGameRepository(
             importedSolutionResolver.resolve(sudoku)
         } ?: return null
         val difficulty = withContext(computationDispatcher) {
-            difficultyEvaluator.evaluate(sudoku)?.difficulty ?: Difficulty.BRUTAL
+            difficultyEvaluator.evaluate(sudoku)?.difficulty ?: Difficulty.DIABOLICAL
         }
         val game = SavedGame(
             difficulty = difficulty,

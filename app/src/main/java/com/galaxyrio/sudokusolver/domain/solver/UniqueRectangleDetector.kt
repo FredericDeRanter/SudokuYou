@@ -9,8 +9,13 @@ import com.galaxyrio.sudokusolver.domain.model.Sudoku
  * puzzles used by the game satisfy that requirement. A future manual-entry solver must verify
  * uniqueness before enabling this detector (and [BugPlusOneDetector]).
  */
-class UniqueRectangleDetector : TechniqueDetector {
-    override val technique: TechniqueId = TechniqueId.UNIQUE_RECTANGLE_TYPE_1
+class UniqueRectangleDetector(
+    /** Variants to report; lets the solver try the common types before the rarer ones. */
+    private val techniques: Set<TechniqueId> = ALL_TYPES,
+) : TechniqueDetector {
+    override val technique: TechniqueId = techniques.first()
+
+    private fun SolveStep?.ifWanted(): SolveStep? = this?.takeIf { it.technique in techniques }
 
     override fun find(state: SolverState): SolveStep? {
         val candidatePairs = state.biValueCells()
@@ -22,22 +27,41 @@ class UniqueRectangleDetector : TechniqueDetector {
             val pair = pairDigits.toSet()
             for (cells in rectangleCellSets()) {
                 val pattern = completePattern(state, cells, pair) ?: continue
-                checkType1(state, pattern)?.let { return it }
-                checkType2(state, pattern)?.let { return it }
-                checkType5(state, pattern)?.let { return it }
-                checkType5Plus(state, pattern)?.let { return it }
-                checkType3(state, pattern)?.let { return it }
-                checkType4(state, pattern)?.let { return it }
-                checkType6(state, pattern)?.let { return it }
-                checkType7(state, pattern)?.let { return it }
+                checkType1(state, pattern).ifWanted()?.let { return it }
+                checkType2(state, pattern).ifWanted()?.let { return it }
+                checkType5(state, pattern).ifWanted()?.let { return it }
+                checkType5Plus(state, pattern).ifWanted()?.let { return it }
+                checkType3(state, pattern).ifWanted()?.let { return it }
+                checkType4(state, pattern).ifWanted()?.let { return it }
+                checkType6(state, pattern).ifWanted()?.let { return it }
+                checkType7(state, pattern).ifWanted()?.let { return it }
             }
 
             for (cells in rectangleCellSets()) {
-                checkType1Missing(state, cells, pair)?.let { return it }
-                checkType4Missing(state, cells, pair)?.let { return it }
+                checkType1Missing(state, cells, pair).ifWanted()?.let { return it }
+                checkType4Missing(state, cells, pair).ifWanted()?.let { return it }
             }
         }
         return null
+    }
+
+    companion object {
+        /** Types 1 to 4, including the variants with a missing candidate. */
+        val BASIC_TYPES: Set<TechniqueId> = setOf(
+            TechniqueId.UNIQUE_RECTANGLE_TYPE_1,
+            TechniqueId.UNIQUE_RECTANGLE_TYPE_1M,
+            TechniqueId.UNIQUE_RECTANGLE_TYPE_2,
+            TechniqueId.UNIQUE_RECTANGLE_TYPE_3,
+            TechniqueId.UNIQUE_RECTANGLE_TYPE_4,
+            TechniqueId.UNIQUE_RECTANGLE_TYPE_4M,
+        )
+        val EXTENDED_TYPES: Set<TechniqueId> = setOf(
+            TechniqueId.UNIQUE_RECTANGLE_TYPE_5,
+            TechniqueId.UNIQUE_RECTANGLE_TYPE_5P,
+            TechniqueId.UNIQUE_RECTANGLE_TYPE_6,
+            TechniqueId.UNIQUE_RECTANGLE_TYPE_7,
+        )
+        val ALL_TYPES: Set<TechniqueId> = BASIC_TYPES + EXTENDED_TYPES
     }
 
     private fun checkType1(state: SolverState, pattern: UrPattern): SolveStep? {

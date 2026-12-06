@@ -1,5 +1,6 @@
 package com.galaxyrio.sudokusolver.domain.solver
 
+import com.galaxyrio.sudokusolver.domain.game.baseDifficulty
 import com.galaxyrio.sudokusolver.domain.model.Cell
 import com.galaxyrio.sudokusolver.domain.model.Sudoku
 import org.junit.Assert.assertEquals
@@ -10,8 +11,8 @@ import org.junit.Test
 class HumanSolverTest {
 
     @Test
-    fun defaultSearchNeverUsesAHarderTierBeforeAnEasierTier() {
-        val levels = HumanSolver.defaultDetectors().map { it.technique.level.ordinal }
+    fun defaultSearchNeverUsesAHarderLevelBeforeAnEasierLevel() {
+        val levels = HumanSolver.defaultDetectors().map { it.technique.baseDifficulty }
         assertEquals(levels.sorted(), levels)
     }
 

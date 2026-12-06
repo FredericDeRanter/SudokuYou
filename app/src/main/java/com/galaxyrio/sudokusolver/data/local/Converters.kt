@@ -62,7 +62,7 @@ class Converters {
 
     @TypeConverter
     fun toDifficulty(data: String): Difficulty =
-        Difficulty.entries.find { it.name == data } ?: Difficulty.MEDIUM
+        Difficulty.entries.find { it.name == data } ?: Difficulty.MODERATE
 
     @TypeConverter
     fun fromSudokuSolution(solution: SudokuSolution?): String? =

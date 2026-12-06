@@ -1,7 +1,6 @@
 package com.galaxyrio.sudokusolver.domain.game
 
 import com.galaxyrio.sudokusolver.domain.model.Difficulty
-import com.galaxyrio.sudokusolver.domain.solver.TechniqueLevel
 import java.io.File
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
@@ -11,7 +10,7 @@ import org.junit.Test
 
 /**
  * Baseline tool, not a regular test: generates puzzles for every [Difficulty] with fixed seeds and
- * reports how they spread across tiers, hardest techniques, path scores, clue counts and time.
+ * reports how they spread across levels, hardest techniques, path scores, clue counts and time.
  *
  * Skipped unless `DIFFICULTY_REPORT_COUNT` (puzzles per difficulty) is set:
  * ```
@@ -47,7 +46,8 @@ class DifficultyDistributionReport {
             buildString {
                 appendLine(
                     "requested,seed,rated,hardest,pathScore,clues,steps," +
-                        "easySteps,mediumSteps,hardSteps,brutalSteps,millis,puzzle"
+                        Difficulty.entries.joinToString(",") { "${it.name.lowercase()}Steps" } +
+                        ",millis,puzzle"
                 )
                 rows.forEach { appendLine(it.toCsv()) }
             }
@@ -64,7 +64,9 @@ class DifficultyDistributionReport {
         val puzzle = result.getOrNull()
             ?: return Row(requested, seed, millis, failure = result.exceptionOrNull()?.message)
         val rating = PuzzleDifficultyEvaluator().evaluate(puzzle)
-        val levels = rating?.trace?.steps?.groupingBy { it.technique.level }?.eachCount().orEmpty()
+        val levels = rating?.trace?.let { trace ->
+            trace.steps.indices.groupingBy(trace::stepDifficulty).eachCount()
+        }.orEmpty()
         return Row(
             requested = requested,
             seed = seed,
@@ -74,7 +76,7 @@ class DifficultyDistributionReport {
             pathScore = rating?.pathScore,
             clues = puzzle.cells.count { it.value != 0 },
             steps = rating?.trace?.steps?.size,
-            stepsByLevel = TechniqueLevel.entries.map { levels[it] ?: 0 },
+            stepsByLevel = Difficulty.entries.map { levels[it] ?: 0 },
             grid = puzzle.toGridString(),
         )
     }
@@ -90,8 +92,8 @@ class DifficultyDistributionReport {
             appendLine("  clues       ${stats(ok.mapNotNull { it.clues })}")
             appendLine("  steps       ${stats(ok.mapNotNull { it.steps })}")
             appendLine("  pathScore   ${stats(ok.mapNotNull { it.pathScore })}")
-            appendLine("  non-easy    ${stats(ok.map { it.stepsByLevel.drop(1).sum() })}")
-            appendLine("  hardest technique:")
+            appendLine("  at level    ${stats(ok.map { it.stepsByLevel[requested.ordinal] })}")
+            appendLine("  first technique at the puzzle's level:")
             ok.groupingBy { it.hardest }.eachCount().entries
                 .sortedByDescending { it.value }
                 .forEach { (technique, count) ->
@@ -123,7 +125,7 @@ class DifficultyDistributionReport {
         val pathScore: Int? = null,
         val clues: Int? = null,
         val steps: Int? = null,
-        val stepsByLevel: List<Int> = List(TechniqueLevel.entries.size) { 0 },
+        val stepsByLevel: List<Int> = List(Difficulty.entries.size) { 0 },
         val grid: String = "",
         val failure: String? = null,
     ) {

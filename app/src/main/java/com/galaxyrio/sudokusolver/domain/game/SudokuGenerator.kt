@@ -159,28 +159,58 @@ class SudokuGenerator(
     ) {
         companion object {
             fun forDifficulty(difficulty: Difficulty): GenerationProfile = when (difficulty) {
-                Difficulty.EASY -> GenerationProfile(
-                    preferredClues = 40,
-                    minimumClues = 34,
-                    startRatingAtClues = 44,
-                    maxAttempts = 8,
+                Difficulty.SIMPLE -> GenerationProfile(
+                    preferredClues = 38,
+                    minimumClues = 32,
+                    startRatingAtClues = 50,
+                    maxAttempts = 12,
                 )
-                Difficulty.MEDIUM -> GenerationProfile(
-                    preferredClues = 32,
-                    minimumClues = 27,
-                    startRatingAtClues = 38,
+                Difficulty.EASY -> GenerationProfile(
+                    preferredClues = 36,
+                    minimumClues = 30,
+                    startRatingAtClues = 46,
+                    maxAttempts = 16,
+                )
+                Difficulty.MODERATE -> GenerationProfile(
+                    preferredClues = 34,
+                    minimumClues = 28,
+                    startRatingAtClues = 42,
                     maxAttempts = 20,
                 )
-                Difficulty.HARD -> GenerationProfile(
+                Difficulty.INTRICATE -> GenerationProfile(
+                    preferredClues = 32,
+                    minimumClues = 26,
+                    startRatingAtClues = 40,
+                    maxAttempts = 40,
+                )
+                Difficulty.DIFFICULT -> GenerationProfile(
+                    preferredClues = 30,
+                    minimumClues = 25,
+                    startRatingAtClues = 38,
+                    maxAttempts = 80,
+                )
+                Difficulty.ANNOYING -> GenerationProfile(
+                    preferredClues = 29,
+                    minimumClues = 24,
+                    startRatingAtClues = 36,
+                    maxAttempts = 40,
+                )
+                Difficulty.DEVIOUS -> GenerationProfile(
+                    preferredClues = 28,
+                    minimumClues = 23,
+                    startRatingAtClues = 34,
+                    maxAttempts = 60,
+                )
+                Difficulty.FIENDISH -> GenerationProfile(
                     preferredClues = 26,
                     minimumClues = 21,
                     startRatingAtClues = 32,
-                    maxAttempts = 40,
+                    maxAttempts = 60,
                 )
-                Difficulty.BRUTAL -> GenerationProfile(
-                    preferredClues = 23,
+                Difficulty.DIABOLICAL -> GenerationProfile(
+                    preferredClues = 24,
                     minimumClues = 17,
-                    startRatingAtClues = 29,
+                    startRatingAtClues = 30,
                     maxAttempts = 80,
                 )
             }

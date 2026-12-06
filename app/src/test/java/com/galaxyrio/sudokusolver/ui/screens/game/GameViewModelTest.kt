@@ -199,21 +199,21 @@ class GameViewModelTest {
         val repository = FakeGameRepository()
         val viewModel = GameViewModel(
             gameRepository = repository,
-            newGameDifficulty = Difficulty.HARD,
+            newGameDifficulty = Difficulty.DIFFICULT,
             savedGameId = null,
         )
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.isLoading)
-        assertEquals(Difficulty.HARD, viewModel.uiState.value.difficulty)
-        assertEquals(Difficulty.HARD, repository.createdDifficulty)
+        assertEquals(Difficulty.DIFFICULT, viewModel.uiState.value.difficulty)
+        assertEquals(Difficulty.DIFFICULT, repository.createdDifficulty)
     }
 
     @Test
     fun savedGameKeepsItsPersistedDifficulty() = runViewModelTest {
         val savedGame = SavedGame(
             id = 7,
-            difficulty = Difficulty.HARD,
+            difficulty = Difficulty.DIFFICULT,
             sudoku = Sudoku(),
         )
         val repository = FakeGameRepository(savedGame)
@@ -226,7 +226,7 @@ class GameViewModelTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.isLoading)
-        assertEquals(Difficulty.HARD, viewModel.uiState.value.difficulty)
+        assertEquals(Difficulty.DIFFICULT, viewModel.uiState.value.difficulty)
         assertEquals(savedGame.id, viewModel.uiState.value.gameId)
     }
 
@@ -304,7 +304,7 @@ class GameViewModelTest {
         }
         val savedGame = SavedGame(
             id = 15,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = Sudoku(cells),
         )
         val repository = FakeGameRepository(savedGame)
@@ -354,7 +354,7 @@ class GameViewModelTest {
     fun advancedModeCanBeChangedWithoutChangingTheBoard() = runViewModelTest {
         val savedGame = SavedGame(
             id = 21,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = Sudoku.fromGridString(PUZZLE),
         )
         val viewModel = GameViewModel(
@@ -375,7 +375,7 @@ class GameViewModelTest {
     fun advancedNotesSelectMultipleDigitsWithoutEnteringValues() = runViewModelTest {
         val savedGame = SavedGame(
             id = 210,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = Sudoku(),
         )
         val repository = FakeGameRepository(savedGame)
@@ -405,7 +405,7 @@ class GameViewModelTest {
     fun advancedNoteModeStillAllowsExplicitCandidateNotes() = runViewModelTest {
         val savedGame = SavedGame(
             id = 211,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = Sudoku(),
         )
         val viewModel = GameViewModel(
@@ -432,7 +432,7 @@ class GameViewModelTest {
     fun advancedToolsEnableAdvancedNotesAndPersistFeatureFlags() = runViewModelTest {
         val savedGame = SavedGame(
             id = 212,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = Sudoku(),
         )
         val repository = FakeGameRepository(savedGame)
@@ -461,7 +461,7 @@ class GameViewModelTest {
         cells[0] = Cell(candidates = setOf(2, 7))
         val savedGame = SavedGame(
             id = 213,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = Sudoku(cells),
         )
         val viewModel = GameViewModel(
@@ -502,7 +502,7 @@ class GameViewModelTest {
         cells[1] = Cell(candidates = setOf(4, 8))
         val savedGame = SavedGame(
             id = 214,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = Sudoku(cells),
         )
         val repository = FakeGameRepository(savedGame)
@@ -541,7 +541,7 @@ class GameViewModelTest {
         )
         val savedGame = SavedGame(
             id = 215,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = Sudoku(),
             advancedNotes = notes,
         )
@@ -559,7 +559,7 @@ class GameViewModelTest {
     fun undoAndRedoNavigateBoardHistoryAndNewInputClearsRedo() = runViewModelTest {
         val savedGame = SavedGame(
             id = 216,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = Sudoku(),
         )
         val viewModel = GameViewModel(
@@ -598,7 +598,7 @@ class GameViewModelTest {
         )
         val savedGame = SavedGame(
             id = 217,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = Sudoku(),
             advancedNotes = notes,
         )
@@ -633,7 +633,7 @@ class GameViewModelTest {
         cells[2] = Cell(candidates = setOf(1, 2))
         val savedGame = SavedGame(
             id = 218,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = Sudoku(cells),
             advancedNotes = AdvancedNotes(
                 cellColors = mapOf(0 to AdvancedNoteColor.BLUE),
@@ -677,7 +677,7 @@ class GameViewModelTest {
         )
         val savedGame = SavedGame(
             id = 219,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = Sudoku(cells),
         )
         val viewModel = GameViewModel(
@@ -721,7 +721,7 @@ class GameViewModelTest {
     fun hintTraceSupportsArbitraryNavigationAndAppliesOnlyTheNextStep() = runViewModelTest {
         val savedGame = SavedGame(
             id = 22,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = Sudoku.fromGridString(PUZZLE),
         )
         val viewModel = GameViewModel(
@@ -772,7 +772,7 @@ class GameViewModelTest {
         ).removeCandidate(row = 0, col = 2, candidate = 1)
         val savedGame = SavedGame(
             id = 25,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = constrainedBoard,
         )
         val viewModel = GameViewModel(
@@ -803,7 +803,7 @@ class GameViewModelTest {
             .setCell(row = 0, col = 2, value = 1)
         val savedGame = SavedGame(
             id = 26,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = constrainedBoard,
         )
         val viewModel = GameViewModel(
@@ -837,7 +837,7 @@ class GameViewModelTest {
     fun hiddenHintDetailsRequireAnExplicitReveal() = runViewModelTest {
         val savedGame = SavedGame(
             id = 27,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = Sudoku.fromGridString(PUZZLE),
             solution = SOLUTION.toSolution(),
         )
@@ -866,7 +866,7 @@ class GameViewModelTest {
         ).removeCandidate(row = 0, col = 2, candidate = 4)
         val savedGame = SavedGame(
             id = 28,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = board,
             solution = SOLUTION.toSolution(),
         )
@@ -892,7 +892,7 @@ class GameViewModelTest {
     fun immediateErrorOpensForNonConflictingWrongEntry() = runViewModelTest {
         val savedGame = SavedGame(
             id = 29,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = Sudoku.fromGridString(PUZZLE),
             solution = SOLUTION.toSolution(),
         )
@@ -916,7 +916,7 @@ class GameViewModelTest {
     fun immediateErrorLeavesExistingConflictToBoardHighlighting() = runViewModelTest {
         val savedGame = SavedGame(
             id = 30,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = Sudoku.fromGridString(PUZZLE),
             solution = SOLUTION.toSolution(),
         )
@@ -939,7 +939,7 @@ class GameViewModelTest {
     fun immediateErrorOpensWhenSolutionCandidateIsRemoved() = runViewModelTest {
         val savedGame = SavedGame(
             id = 31,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = CandidateCalculator.calculateAllCandidates(
                 Sudoku.fromGridString(PUZZLE)
             ),
@@ -984,7 +984,7 @@ class GameViewModelTest {
         }
         val savedGame = SavedGame(
             id = 23,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = Sudoku(),
         )
         val viewModel = GameViewModel(
@@ -1031,7 +1031,7 @@ class GameViewModelTest {
         }
         val savedGame = SavedGame(
             id = 24,
-            difficulty = Difficulty.MEDIUM,
+            difficulty = Difficulty.MODERATE,
             sudoku = Sudoku(),
         )
         val viewModel = GameViewModel(

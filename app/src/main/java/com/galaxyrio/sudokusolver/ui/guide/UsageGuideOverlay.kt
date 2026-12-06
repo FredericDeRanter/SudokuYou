@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.galaxyrio.sudokusolver.R
 import com.galaxyrio.sudokusolver.data.settings.SettingsRepository
+import com.galaxyrio.sudokusolver.domain.model.Difficulty
 import kotlin.math.roundToInt
 
 internal val GuideSpotlightBounds = SemanticsPropertyKey<Rect>("Guide spotlight bounds")
@@ -262,10 +263,8 @@ private fun GuideOverlay(
 
         val actionTargets = if (!ready) emptyList() else when (step) {
             GuideStep.START -> listOf(GuideTarget.NEW_GAME)
-            GuideStep.DIFFICULTY -> listOf(
-                GuideTarget.NEW_GAME, GuideTarget.EASY, GuideTarget.MEDIUM,
-                GuideTarget.HARD, GuideTarget.BRUTAL,
-            )
+            GuideStep.DIFFICULTY ->
+                listOf(GuideTarget.NEW_GAME) + Difficulty.entries.map(GuideTarget::difficulty)
             GuideStep.MORE -> listOf(GuideTarget.MORE)
             GuideStep.MENU -> listOf(GuideTarget.MORE, GuideTarget.ADVANCED_MODE)
             else -> emptyList()

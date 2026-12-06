@@ -14,16 +14,22 @@ import com.galaxyrio.sudokusolver.R
 import com.galaxyrio.sudokusolver.domain.model.Difficulty
 
 enum class GuideTarget {
-    NEW_GAME, DIFFICULTIES, EASY, MEDIUM, HARD, BRUTAL,
+    NEW_GAME, DIFFICULTIES,
+    SIMPLE, EASY, MODERATE, INTRICATE, DIFFICULT, ANNOYING, DEVIOUS, FIENDISH, DIABOLICAL,
     NUMBERS, UNDO, REDO, ERASE, NOTES, HINT, MORE, MORE_MENU, ADVANCED_MODE,
     ADVANCED_NOTES, BIVALUE, PAINT, FRAME, SOLID_LINE, DASHED_LINE;
 
     companion object {
         fun difficulty(difficulty: Difficulty): GuideTarget = when (difficulty) {
+            Difficulty.SIMPLE -> SIMPLE
             Difficulty.EASY -> EASY
-            Difficulty.MEDIUM -> MEDIUM
-            Difficulty.HARD -> HARD
-            Difficulty.BRUTAL -> BRUTAL
+            Difficulty.MODERATE -> MODERATE
+            Difficulty.INTRICATE -> INTRICATE
+            Difficulty.DIFFICULT -> DIFFICULT
+            Difficulty.ANNOYING -> ANNOYING
+            Difficulty.DEVIOUS -> DEVIOUS
+            Difficulty.FIENDISH -> FIENDISH
+            Difficulty.DIABOLICAL -> DIABOLICAL
         }
     }
 }

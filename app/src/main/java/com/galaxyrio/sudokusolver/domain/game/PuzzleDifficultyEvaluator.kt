@@ -6,13 +6,13 @@ import com.galaxyrio.sudokusolver.domain.solver.HumanSolver
 import com.galaxyrio.sudokusolver.domain.solver.SolveTrace
 import com.galaxyrio.sudokusolver.domain.solver.SolveTraceStatus
 import com.galaxyrio.sudokusolver.domain.solver.TechniqueId
-import com.galaxyrio.sudokusolver.domain.solver.TechniqueLevel
 
 data class PuzzleRating(
     val difficulty: Difficulty,
+    /** The technique of the first step at the puzzle's level. */
     val hardestTechnique: TechniqueId,
     val trace: SolveTrace,
-    /** Used only to prefer richer puzzles within the same tier, never to cross tier boundaries. */
+    /** Used only to prefer richer puzzles within the same level, never to cross level boundaries. */
     val pathScore: Int,
 )
 
@@ -24,32 +24,32 @@ class PuzzleDifficultyEvaluator(
         val trace = solver.solveTrace(sudoku)
         if (trace.status != SolveTraceStatus.SOLVED || trace.steps.isEmpty()) return null
 
-        val hardest = trace.steps.maxBy { it.technique.level.ordinal }.technique
+        val stepLevels = trace.steps.indices.map(trace::stepDifficulty)
+        val hardestIndex = stepLevels.indices.maxBy { stepLevels[it].ordinal }
         return PuzzleRating(
-            difficulty = hardest.level.toDifficulty(),
-            hardestTechnique = hardest,
+            difficulty = stepLevels[hardestIndex],
+            hardestTechnique = trace.steps[hardestIndex].technique,
             trace = trace,
-            pathScore = trace.steps.sumOf { step ->
-                LEVEL_WEIGHTS.getValue(step.technique.level) +
-                    step.evidence.inferenceGraph.nodes.size.coerceAtMost(MAX_GRAPH_BONUS)
+            pathScore = trace.steps.indices.sumOf { index ->
+                LEVEL_WEIGHTS.getValue(stepLevels[index]) +
+                    trace.steps[index].evidence.inferenceGraph.nodes.size
+                        .coerceAtMost(MAX_GRAPH_BONUS)
             },
         )
-    }
-
-    private fun TechniqueLevel.toDifficulty(): Difficulty = when (this) {
-        TechniqueLevel.EASY -> Difficulty.EASY
-        TechniqueLevel.MEDIUM -> Difficulty.MEDIUM
-        TechniqueLevel.HARD -> Difficulty.HARD
-        TechniqueLevel.BRUTAL -> Difficulty.BRUTAL
     }
 
     private companion object {
         const val MAX_GRAPH_BONUS = 20
         val LEVEL_WEIGHTS = mapOf(
-            TechniqueLevel.EASY to 1,
-            TechniqueLevel.MEDIUM to 8,
-            TechniqueLevel.HARD to 24,
-            TechniqueLevel.BRUTAL to 64,
+            Difficulty.SIMPLE to 1,
+            Difficulty.EASY to 1,
+            Difficulty.MODERATE to 2,
+            Difficulty.INTRICATE to 4,
+            Difficulty.DIFFICULT to 8,
+            Difficulty.ANNOYING to 12,
+            Difficulty.DEVIOUS to 16,
+            Difficulty.FIENDISH to 32,
+            Difficulty.DIABOLICAL to 64,
         )
     }
 }

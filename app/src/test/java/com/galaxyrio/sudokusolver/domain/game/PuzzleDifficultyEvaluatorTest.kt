@@ -3,6 +3,7 @@ package com.galaxyrio.sudokusolver.domain.game
 import com.galaxyrio.sudokusolver.domain.model.Difficulty
 import com.galaxyrio.sudokusolver.domain.model.Sudoku
 import com.galaxyrio.sudokusolver.domain.solver.HiddenSingleDetector
+import com.galaxyrio.sudokusolver.domain.solver.HouseType
 import com.galaxyrio.sudokusolver.domain.solver.HumanSolver
 import com.galaxyrio.sudokusolver.domain.solver.LastDigitDetector
 import com.galaxyrio.sudokusolver.domain.solver.NakedSingleDetector
@@ -20,15 +21,69 @@ class PuzzleDifficultyEvaluatorTest {
     private val evaluator = PuzzleDifficultyEvaluator()
 
     @Test
-    fun singlesOnlyPuzzleIsEasy() {
+    fun singlesOnlyPuzzleIsAtMostModerate() {
         val rating = requireNotNull(evaluator.evaluate(Sudoku.fromGridString(SINGLES_ONLY_PUZZLE)))
 
-        assertEquals(Difficulty.EASY, rating.difficulty)
+        assertTrue(rating.difficulty <= Difficulty.MODERATE)
         assertTrue(rating.hardestTechnique in SINGLES)
         assertTrue(rating.trace.steps.all { it.technique in SINGLES })
         assertEquals(SolveTraceStatus.SOLVED, rating.trace.status)
-        // Singles carry no inference graph, so every step weighs exactly 1.
-        assertEquals(rating.trace.steps.size, rating.pathScore)
+        // Only a naked single makes a puzzle Moderate; anything less needs none.
+        assertEquals(
+            rating.difficulty == Difficulty.MODERATE,
+            rating.trace.steps.any { it.technique == TechniqueId.NAKED_SINGLE },
+        )
+    }
+
+    @Test
+    fun hiddenSingleIsSimpleInABoxAndEasyInALine() {
+        repeat(SAMPLE_COUNT) { seed ->
+            val puzzle = SudokuGenerator(Random(seed)).generateWithClueCount(clues = 34)
+            val trace = evaluator.evaluate(puzzle)?.trace ?: return@repeat
+            trace.steps.forEachIndexed { index, step ->
+                if (step.technique != TechniqueId.HIDDEN_SINGLE) return@forEachIndexed
+                val inBox = step.evidence.houses.single().type == HouseType.BOX
+                assertEquals(
+                    if (inBox) Difficulty.SIMPLE else Difficulty.EASY,
+                    trace.stepDifficulty(index),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun pointingIsModerateOnlyWhenItImmediatelyGivesADigit() {
+        var seen = 0
+        repeat(POINTING_SAMPLE_COUNT) { seed ->
+            val puzzle = SudokuGenerator(Random(seed)).generateWithClueCount(clues = 27)
+            val trace = evaluator.evaluate(puzzle)?.trace ?: return@repeat
+            trace.steps.forEachIndexed { index, step ->
+                if (step.technique !in POINTING) return@forEachIndexed
+                seen++
+                val givesDigit = trace.steps[index + 1].placements.isNotEmpty()
+                assertEquals(
+                    if (givesDigit) Difficulty.MODERATE else Difficulty.INTRICATE,
+                    trace.stepDifficulty(index),
+                )
+            }
+        }
+        assertTrue("No pointing step in the sample", seen > 0)
+    }
+
+    @Test
+    fun solverTriesTechniquesInLevelOrder() {
+        val levels = HumanSolver.defaultDetectors().map { it.technique.baseDifficulty }
+
+        assertEquals(levels.sorted(), levels)
+        assertEquals(Difficulty.entries, levels.distinct())
+    }
+
+    @Test
+    fun everyLevelHasATechnique() {
+        val levels = TechniqueId.entries.map { it.baseDifficulty }.toSet() + Difficulty.SIMPLE
+
+        assertEquals(Difficulty.entries.toSet(), levels)
+        assertEquals(Difficulty.SIMPLE, TechniqueId.LAST_DIGIT.baseDifficulty)
     }
 
     @Test
@@ -49,22 +104,25 @@ class PuzzleDifficultyEvaluatorTest {
         val singlesOnly = PuzzleDifficultyEvaluator(
             HumanSolver(listOf(LastDigitDetector(), NakedSingleDetector(), HiddenSingleDetector()))
         )
-        val hard = SudokuGenerator(Random(HARD_SEED)).generate(Difficulty.HARD)
+        val hard = SudokuGenerator(Random(HARD_SEED)).generate(Difficulty.DIFFICULT)
 
         assertNotNull(evaluator.evaluate(hard))
         assertNull(singlesOnly.evaluate(hard))
     }
 
     @Test
-    fun ratingIsTheTierOfTheHardestStepAndScoreGrowsWithTheTrace() {
+    fun ratingIsTheLevelOfTheHardestStepAndScoreGrowsWithTheTrace() {
         repeat(SAMPLE_COUNT) { seed ->
             val puzzle = SudokuGenerator(Random(seed)).generateWithClueCount(clues = 28)
             val rating = evaluator.evaluate(puzzle) ?: return@repeat
             val steps = rating.trace.steps
-            val hardestLevel = steps.maxOf { it.technique.level.ordinal }
+            val levels = steps.indices.map(rating.trace::stepDifficulty)
 
-            assertEquals(hardestLevel, rating.hardestTechnique.level.ordinal)
-            assertEquals(hardestLevel, rating.difficulty.ordinal)
+            assertEquals(levels.max(), rating.difficulty)
+            assertEquals(
+                rating.hardestTechnique,
+                steps[levels.indexOf(rating.difficulty)].technique,
+            )
             assertTrue(rating.pathScore >= steps.size)
         }
     }
@@ -83,6 +141,8 @@ class PuzzleDifficultyEvaluatorTest {
 
     private companion object {
         const val SAMPLE_COUNT = 12
+        const val POINTING_SAMPLE_COUNT = 30
+        val POINTING = setOf(TechniqueId.POINTING_PAIR, TechniqueId.POINTING_TRIPLE)
         const val HARD_SEED = 3
 
         /** Well-known puzzle that is solvable with naked and hidden singles alone. */

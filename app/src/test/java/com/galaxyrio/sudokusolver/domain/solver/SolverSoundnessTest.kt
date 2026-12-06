@@ -2,7 +2,6 @@ package com.galaxyrio.sudokusolver.domain.solver
 
 import com.galaxyrio.sudokusolver.domain.game.SudokuGenerator
 import com.galaxyrio.sudokusolver.domain.game.ValidSudokuGenerator
-import com.galaxyrio.sudokusolver.domain.model.Difficulty
 import com.galaxyrio.sudokusolver.domain.model.Sudoku
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -15,12 +14,10 @@ class SolverSoundnessTest {
 
     @Test
     fun everyDeductionPreservesSolutionsAcrossGeneratedPuzzles() {
-        Difficulty.entries.forEachIndexed { difficultyIndex, _ ->
+        CLUE_COUNTS.forEachIndexed { clueIndex, clues ->
             repeat(2) { sampleIndex ->
-                val seed = difficultyIndex * 100 + sampleIndex
-                val puzzle = SudokuGenerator(Random(seed)).generateWithClueCount(
-                    clues = 40 - difficultyIndex * 4
-                )
+                val seed = clueIndex * 100 + sampleIndex
+                val puzzle = SudokuGenerator(Random(seed)).generateWithClueCount(clues = clues)
                 val solution = solve(puzzle)
                 val trace = HumanSolver().solveTrace(puzzle)
 
@@ -55,5 +52,10 @@ class SolverSoundnessTest {
         val solution = grid.flatMap(IntArray::asIterable).toIntArray()
         assertNotNull(solution)
         return solution
+    }
+
+    private companion object {
+        /** From easy to very sparse, so the trace exercises basic and advanced techniques. */
+        val CLUE_COUNTS = listOf(40, 36, 32, 30, 28, 26, 25, 24, 23)
     }
 }

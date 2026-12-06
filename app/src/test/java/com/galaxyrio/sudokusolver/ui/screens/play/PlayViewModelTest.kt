@@ -40,7 +40,7 @@ class PlayViewModelTest {
         try {
             val game = SavedGame(
                 id = 3,
-                difficulty = Difficulty.HARD,
+                difficulty = Difficulty.DIFFICULT,
                 sudoku = Sudoku().setCell(0, 0, 5),
                 timeSpentSeconds = 42,
             )
@@ -56,7 +56,7 @@ class PlayViewModelTest {
             val summary = viewModel.uiState.value.savedGames.single()
             assertFalse(viewModel.uiState.value.isLoading)
             assertEquals(game.id, summary.id)
-            assertEquals(Difficulty.HARD, summary.difficulty)
+            assertEquals(Difficulty.DIFFICULT, summary.difficulty)
             assertEquals(80, summary.emptyCells)
             assertEquals(42, summary.timeSpentSeconds)
             assertFalse(summary.isComplete)
@@ -156,7 +156,7 @@ class PlayViewModelTest {
             SavedGame(id = 1, difficulty = difficulty, sudoku = Sudoku())
 
         override suspend fun createImportedGame(sudoku: Sudoku): SavedGame =
-            SavedGame(id = 2, difficulty = Difficulty.MEDIUM, sudoku = sudoku).also { game ->
+            SavedGame(id = 2, difficulty = Difficulty.MODERATE, sudoku = sudoku).also { game ->
                 games.value = games.value + game
             }
 

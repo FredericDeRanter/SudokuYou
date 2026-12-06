@@ -15,7 +15,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         GameStatisticsEntity::class,
         StatisticsMetadataEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -40,6 +40,7 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_3_4,
                         MIGRATION_4_5,
                         MIGRATION_5_6,
+                        MIGRATION_6_7,
                     )
                     .build()
                     .also { instance = it }
@@ -107,6 +108,30 @@ abstract class AppDatabase : RoomDatabase() {
         private val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE games ADD COLUMN advancedNotes TEXT")
+            }
+        }
+
+        /**
+         * The four difficulty levels became nine. Old games and statistics keep their place on
+         * the new scale by name; nothing is re-rated, so started and completed counts stay in
+         * step. Stocked puzzles were rated on the old scale and are generated again.
+         */
+        internal val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // No new name equals an old one that is still to be renamed, so order is free.
+                val renames = listOf(
+                    "EASY" to "MODERATE",
+                    "MEDIUM" to "ANNOYING",
+                    "HARD" to "FIENDISH",
+                    "BRUTAL" to "DIABOLICAL",
+                )
+                for ((old, new) in renames) {
+                    db.execSQL("UPDATE games SET difficulty = '$new' WHERE difficulty = '$old'")
+                    db.execSQL(
+                        "UPDATE game_statistics SET difficulty = '$new' WHERE difficulty = '$old'"
+                    )
+                }
+                db.execSQL("DELETE FROM puzzle_inventory")
             }
         }
 

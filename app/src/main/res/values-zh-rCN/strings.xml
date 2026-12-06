@@ -20,6 +20,14 @@
     <string name="difficulty_medium">中等</string>
     <string name="difficulty_hard">困难</string>
     <string name="difficulty_brutal">极难</string>
+    <string name="difficulty_simple">入门</string>
+    <string name="difficulty_moderate">适中</string>
+    <string name="difficulty_intricate">复杂</string>
+    <string name="difficulty_difficult">较难</string>
+    <string name="difficulty_annoying">烦人</string>
+    <string name="difficulty_devious">狡猾</string>
+    <string name="difficulty_fiendish">刁钻</string>
+    <string name="difficulty_diabolical">魔鬼</string>
 
     <string name="statistics_all_difficulties">全部</string>
     <string name="statistics_time_section">时间</string>

@@ -152,7 +152,7 @@ class UsageGuideTest {
         compose.onNodeWithTag("guide_action_NEW_GAME").performTouchInput { click() }
         compose.runOnIdle { assertEquals(GuideStep.DIFFICULTY, guide.step) }
         screenshot("difficulty")
-        listOf("EASY", "MEDIUM", "HARD", "BRUTAL").forEach {
+        Difficulty.entries.map { it.name }.forEach {
             compose.onNodeWithTag("guide_action_$it").assertIsDisplayed()
         }
         compose.onNodeWithTag("guide_action_EASY").performTouchInput { click() }

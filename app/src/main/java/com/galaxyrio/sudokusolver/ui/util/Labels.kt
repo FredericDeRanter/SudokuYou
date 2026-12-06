@@ -25,10 +25,15 @@ internal fun TechniqueLevel.label(): String = stringResource(
 @get:StringRes
 val Difficulty.labelResource: Int
     get() = when (this) {
+        Difficulty.SIMPLE -> R.string.difficulty_simple
         Difficulty.EASY -> R.string.difficulty_easy
-        Difficulty.MEDIUM -> R.string.difficulty_medium
-        Difficulty.HARD -> R.string.difficulty_hard
-        Difficulty.BRUTAL -> R.string.difficulty_brutal
+        Difficulty.MODERATE -> R.string.difficulty_moderate
+        Difficulty.INTRICATE -> R.string.difficulty_intricate
+        Difficulty.DIFFICULT -> R.string.difficulty_difficult
+        Difficulty.ANNOYING -> R.string.difficulty_annoying
+        Difficulty.DEVIOUS -> R.string.difficulty_devious
+        Difficulty.FIENDISH -> R.string.difficulty_fiendish
+        Difficulty.DIABOLICAL -> R.string.difficulty_diabolical
     }
 
 @Composable

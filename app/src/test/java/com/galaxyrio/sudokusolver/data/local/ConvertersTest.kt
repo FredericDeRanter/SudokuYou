@@ -54,7 +54,7 @@ class ConvertersTest {
 
     @Test
     fun unknownDifficultyFallsBackToMedium() {
-        assertEquals(Difficulty.MEDIUM, converters.toDifficulty("UNKNOWN"))
+        assertEquals(Difficulty.MODERATE, converters.toDifficulty("UNKNOWN"))
     }
 
     @Test
