@@ -1199,7 +1199,8 @@ private fun AdaptiveGameContent(
         // windows (tablets in portrait) keep margins, a roomier keypad and a capped board, so
         // the board does not feel oversized.
         val isCompactWidth = maxWidth < CompactWidthBreakpoint
-        val stackedBoardMargin = if (isCompactWidth) 0.dp else 16.dp
+        // A sliver of margin on phones keeps the board's border clear of the screen edge.
+        val stackedBoardMargin = if (isCompactWidth) 4.dp else 16.dp
         val stackedBoardMaxWidth = if (isCompactWidth) {
             maxHeight - CompactStackedKeypadHeight
         } else {
