@@ -24,7 +24,8 @@ fun SudokuApp(
     settingsViewModel: SettingsViewModel,
 ) {
     val settingsUiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
-    val useDarkTheme = when (settingsUiState.themeMode) {
+    // The high visibility theme is always dark, whatever the theme mode says.
+    val useDarkTheme = settingsUiState.highVisibilityTheme || when (settingsUiState.themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
@@ -48,6 +49,7 @@ fun SudokuApp(
         colorSeed = settingsUiState.themeColor,
         paletteStyle = settingsUiState.paletteStyle,
         colorfulNumbers = settingsUiState.colorfulNumbers,
+        highVisibility = settingsUiState.highVisibilityTheme,
     ) {
         UsageGuideHost(repository = appContainer.settingsRepository) {
             AppNavHost(

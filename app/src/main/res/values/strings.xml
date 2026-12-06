@@ -85,6 +85,8 @@
     <string name="appearance_dynamic_or_custom">Choose a preset palette, or use your wallpaper colors below</string>
     <string name="appearance_palette_style">Palette style</string>
     <string name="appearance_theme_mode">Theme mode</string>
+    <string name="appearance_high_visibility">High visibility theme</string>
+    <string name="appearance_high_visibility_summary">Black board, white grid and givens, blue for your digits, yellow selection. Replaces the color settings below.</string>
     <string name="appearance_amoled_mode">AMOLED mode</string>
     <string name="appearance_amoled_mode_summary">Use true black in the dark theme</string>
     <string name="appearance_high_contrast_colors">High contrast colors</string>

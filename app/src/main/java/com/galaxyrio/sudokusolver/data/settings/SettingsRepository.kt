@@ -37,6 +37,8 @@ data class AppSettings(
     val paletteStyle: PaletteStyleOption = PaletteStyleOption.TONAL_SPOT,
     val useDynamicColors: Boolean = true,
     val isAmoled: Boolean = false,
+    /** Fixed black/white/blue/yellow theme; overrides the other theme color settings. */
+    val highVisibilityTheme: Boolean = false,
     val highContrastColors: Boolean = false,
     val highContrastFont: Boolean = false,
     val colorfulNumbers: Boolean = false,
@@ -75,6 +77,7 @@ interface SettingsRepository {
     fun setPaletteStyle(style: PaletteStyleOption)
     fun setUseDynamicColors(enabled: Boolean)
     fun setIsAmoled(enabled: Boolean)
+    fun setHighVisibilityTheme(enabled: Boolean)
     fun setHighContrastColors(enabled: Boolean)
     fun setHighContrastFont(enabled: Boolean)
     fun setColorfulNumbers(enabled: Boolean)
@@ -139,6 +142,11 @@ class PreferencesSettingsRepository(context: Context) : SettingsRepository {
     override fun setIsAmoled(enabled: Boolean) {
         preferences.edit { putBoolean(KEY_IS_AMOLED, enabled) }
         update { copy(isAmoled = enabled) }
+    }
+
+    override fun setHighVisibilityTheme(enabled: Boolean) {
+        preferences.edit { putBoolean(KEY_HIGH_VISIBILITY_THEME, enabled) }
+        update { copy(highVisibilityTheme = enabled) }
     }
 
     override fun setHighContrastColors(enabled: Boolean) {
@@ -286,6 +294,7 @@ class PreferencesSettingsRepository(context: Context) : SettingsRepository {
         ),
         useDynamicColors = preferences.getBoolean(KEY_USE_DYNAMIC_COLORS, true),
         isAmoled = preferences.getBoolean(KEY_IS_AMOLED, false),
+        highVisibilityTheme = preferences.getBoolean(KEY_HIGH_VISIBILITY_THEME, false),
         highContrastColors = preferences.getBoolean(KEY_HIGH_CONTRAST_COLORS, false),
         highContrastFont = preferences.getBoolean(KEY_HIGH_CONTRAST_FONT, false),
         colorfulNumbers = preferences.getBoolean(KEY_COLORFUL_NUMBERS, false),
@@ -347,6 +356,7 @@ class PreferencesSettingsRepository(context: Context) : SettingsRepository {
         const val KEY_PALETTE_STYLE = "palette_style"
         const val KEY_USE_DYNAMIC_COLORS = "use_dynamic_colors"
         const val KEY_IS_AMOLED = "is_amoled"
+        const val KEY_HIGH_VISIBILITY_THEME = "high_visibility_theme"
         // Reuse the original key to preserve the existing color contrast preference.
         const val KEY_HIGH_CONTRAST_COLORS = "high_contrast_board"
         const val KEY_HIGH_CONTRAST_FONT = "high_contrast_font"

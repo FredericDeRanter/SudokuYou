@@ -28,6 +28,7 @@ data class SettingsUiState(
     val paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
     val useDynamicColors: Boolean = true,
     val isAmoled: Boolean = false,
+    val highVisibilityTheme: Boolean = false,
     val highContrastColors: Boolean = false,
     val highContrastFont: Boolean = false,
     val colorfulNumbers: Boolean = false,
@@ -74,6 +75,8 @@ class SettingsViewModel(
     fun setUseDynamicColors(enabled: Boolean) = repository.setUseDynamicColors(enabled)
 
     fun setIsAmoled(enabled: Boolean) = repository.setIsAmoled(enabled)
+
+    fun setHighVisibilityTheme(enabled: Boolean) = repository.setHighVisibilityTheme(enabled)
 
     fun setHighContrastColors(enabled: Boolean) = repository.setHighContrastColors(enabled)
 
@@ -141,6 +144,7 @@ private fun AppSettings.asUiState(): SettingsUiState = SettingsUiState(
     paletteStyle = paletteStyle.asUiStyle(),
     useDynamicColors = useDynamicColors,
     isAmoled = isAmoled,
+    highVisibilityTheme = highVisibilityTheme,
     highContrastColors = highContrastColors,
     highContrastFont = highContrastFont,
     colorfulNumbers = colorfulNumbers,

@@ -48,6 +48,7 @@ import com.galaxyrio.sudokusolver.domain.solver.CandidateRef
 import com.galaxyrio.sudokusolver.domain.solver.CellRef
 import com.galaxyrio.sudokusolver.domain.solver.SolveStep
 import com.galaxyrio.sudokusolver.ui.theme.LocalNumberColorSchemes
+import com.galaxyrio.sudokusolver.ui.theme.LocalSelectionColors
 import com.galaxyrio.sudokusolver.ui.theme.numberColorScheme
 
 data class BoardConfig(
@@ -365,6 +366,7 @@ private fun SudokuCell(
         isSelectedCross = isSelectedCross,
         isSelectedBlock = isSelectedBlock,
         useColorfulNumbers = LocalNumberColorSchemes.current.isNotEmpty(),
+        selection = LocalSelectionColors.current,
     )
 
     Box(
@@ -451,6 +453,7 @@ private fun CandidateGrid(
                         isSelected = isSelected,
                         isError = candidate in errorCandidates,
                         isHighlighted = isHighlighted,
+                        selection = LocalSelectionColors.current,
                     )
                     val annotationColor = annotationColors[candidate]
                     Box(

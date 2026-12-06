@@ -84,6 +84,7 @@ fun AppearanceSettingsScreen(
     onT9RemainingCountsChange: (Boolean) -> Unit = {},
     onT9CompletedColorChange: (Boolean) -> Unit = {},
     onKeypadSideMinWidthChange: (Int) -> Unit = {},
+    onHighVisibilityThemeChange: (Boolean) -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -154,6 +155,21 @@ fun AppearanceSettingsScreen(
 
             item(key = "theme_heading") {
                 SettingsSectionHeading(R.string.appearance_theme_section)
+            }
+
+            item(key = "high_visibility") {
+                SettingsSwitchItem(
+                    titleResource = R.string.appearance_high_visibility,
+                    summaryResource = R.string.appearance_high_visibility_summary,
+                    checked = uiState.highVisibilityTheme,
+                    index = 0,
+                    count = 1,
+                    onCheckedChange = onHighVisibilityThemeChange,
+                )
+            }
+
+            item(key = "high_visibility_spacing") {
+                Spacer(modifier = Modifier.height(8.dp))
             }
 
             item(key = "accent_color") {

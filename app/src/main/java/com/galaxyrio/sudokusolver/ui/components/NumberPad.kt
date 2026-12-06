@@ -60,6 +60,7 @@ import com.galaxyrio.sudokusolver.R
 import com.galaxyrio.sudokusolver.domain.model.AdvancedNoteLineStyle
 import com.galaxyrio.sudokusolver.ui.guide.GuideTarget
 import com.galaxyrio.sudokusolver.ui.guide.guideTarget
+import com.galaxyrio.sudokusolver.ui.theme.LocalSelectionColors
 import com.galaxyrio.sudokusolver.ui.theme.numberColorScheme
 
 @Composable
@@ -472,7 +473,9 @@ private fun AdvancedPadButton(
     content: @Composable () -> Unit,
 ) {
     val colorScheme = numberColorScheme(number)
-    val colors = resolveNumberButtonColors(colorScheme, isSelected, isCompleted)
+    val colors = resolveNumberButtonColors(
+        colorScheme, isSelected, isCompleted, LocalSelectionColors.current,
+    )
     val cornerPercent by animateIntAsState(
         targetValue = if (isSelected && shapeHighlight) 24 else 50,
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
@@ -684,7 +687,9 @@ private fun NumberButton(
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = numberColorScheme(number)
-    val colors = resolveNumberButtonColors(colorScheme, isSelected, isCompleted)
+    val colors = resolveNumberButtonColors(
+        colorScheme, isSelected, isCompleted, LocalSelectionColors.current,
+    )
     val motionScheme = MaterialTheme.motionScheme
     val cornerPercent by animateIntAsState(
         targetValue = if (isSelected && shapeHighlight) 24 else 50,

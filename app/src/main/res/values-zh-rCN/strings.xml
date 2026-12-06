@@ -83,6 +83,8 @@
     <string name="appearance_dynamic_or_custom">选择预设调色板，或在下方使用壁纸动态配色</string>
     <string name="appearance_palette_style">调色板样式</string>
     <string name="appearance_theme_mode">主题模式</string>
+    <string name="appearance_high_visibility">高可见度主题</string>
+    <string name="appearance_high_visibility_summary">黑色棋盘、白色网格与题目数字、蓝色表示你填的数字、黄色表示选中。将取代下方的颜色设置。</string>
     <string name="appearance_amoled_mode">AMOLED 模式</string>
     <string name="appearance_amoled_mode_summary">深色主题使用纯黑背景</string>
     <string name="appearance_high_contrast_colors">高对比度颜色</string>

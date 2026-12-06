@@ -267,6 +267,7 @@ fun AppNavHost(
                             onPaletteStyleChange = settingsViewModel::setPaletteStyle,
                             onDynamicColorsChange = settingsViewModel::setUseDynamicColors,
                             onAmoledChange = settingsViewModel::setIsAmoled,
+                            onHighVisibilityThemeChange = settingsViewModel::setHighVisibilityTheme,
                             onHighContrastColorsChange = settingsViewModel::setHighContrastColors,
                             onHighContrastFontChange = settingsViewModel::setHighContrastFont,
                             onColorfulNumbersChange = settingsViewModel::setColorfulNumbers,

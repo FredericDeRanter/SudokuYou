@@ -5,6 +5,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import com.galaxyrio.sudokusolver.ui.theme.HighVisibilityColorScheme
+import com.galaxyrio.sudokusolver.ui.theme.HighVisibilitySelectionColors
 import com.galaxyrio.sudokusolver.ui.theme.createNumberColorSchemes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -170,6 +172,47 @@ class SudokuColorsTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun highVisibilityThemeUsesBlackWhiteBlueAndAYellowSelection() {
+        val theme = HighVisibilityColorScheme
+        val selection = HighVisibilitySelectionColors
+        val yellow = DigitColors(selection.background, selection.text)
+        fun cell(
+            fixed: Boolean = false,
+            selected: Boolean = false,
+            error: Boolean = false,
+            highlighted: Boolean = false,
+            cross: Boolean = false,
+        ) = resolveCellColors(
+            theme, theme, BoardConfig(), fixed, selected, error, highlighted, cross,
+            isSelectedBlock = false, useColorfulNumbers = false, selection = selection,
+        )
+
+        assertEquals(DigitColors(Color.Black, Color.White), cell(fixed = true))
+        assertEquals(DigitColors(Color.Black, theme.primary), cell())
+        assertTrue("Own digits should be blue", theme.primary.blue > theme.primary.red)
+        for (fixed in listOf(false, true)) {
+            assertEquals(yellow, cell(fixed = fixed, selected = true, cross = true))
+            assertEquals(yellow, cell(fixed = fixed, highlighted = true))
+        }
+        assertEquals(
+            yellow,
+            resolveCandidateColors(
+                theme, theme, BoardConfig(), theme.primary,
+                isSelected = false, isError = false, isHighlighted = true, selection = selection,
+            ),
+        )
+        assertEquals(yellow, resolveNumberButtonColors(theme, isSelected = true, selection = selection))
+        // Errors keep their own colors, and everything stays readable.
+        assertNotEquals(yellow.background, cell(selected = true, error = true).background)
+        listOf(
+            yellow, cell(), cell(fixed = true), cell(error = true), cell(cross = true),
+            cell(selected = true, error = true),
+            resolveNumberButtonColors(theme, isSelected = false, selection = selection),
+            resolveNumberButtonColors(theme, isSelected = false, isCompleted = true, selection = selection),
+        ).forEach(::assertReadable)
     }
 
     private fun cellColors(

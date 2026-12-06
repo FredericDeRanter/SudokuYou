@@ -26,12 +26,19 @@ fun SudokuYouTheme(
     colorSeed: Color = Color(0xFF6750A4),
     paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
     colorfulNumbers: Boolean = false,
+    highVisibility: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    @Suppress("NAME_SHADOWING")
+    val darkTheme = darkTheme || highVisibility
+    @Suppress("NAME_SHADOWING")
+    val amoled = amoled || highVisibility
     val context = LocalContext.current
     val usePlatformDynamicColor =
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val colorScheme = if (usePlatformDynamicColor) {
+    val colorScheme = if (highVisibility) {
+        HighVisibilityColorScheme
+    } else if (usePlatformDynamicColor) {
         val platformColorScheme = if (darkTheme) {
             dynamicDarkColorScheme(context)
         } else {
@@ -59,7 +66,10 @@ fun SudokuYouTheme(
             emptyList()
         }
     }
-    CompositionLocalProvider(LocalNumberColorSchemes provides numberColorSchemes) {
+    CompositionLocalProvider(
+        LocalNumberColorSchemes provides numberColorSchemes,
+        LocalSelectionColors provides HighVisibilitySelectionColors.takeIf { highVisibility },
+    ) {
         ExpressiveTheme(
             colorScheme = colorScheme,
             content = content,
