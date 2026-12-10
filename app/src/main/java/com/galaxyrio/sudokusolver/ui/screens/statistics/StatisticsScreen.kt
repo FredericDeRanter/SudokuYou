@@ -28,6 +28,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -48,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.galaxyrio.sudokusolver.R
 import com.galaxyrio.sudokusolver.domain.model.Difficulty
+import com.galaxyrio.sudokusolver.domain.model.FinishedGame
+import com.galaxyrio.sudokusolver.domain.model.GameStatistics
 import com.galaxyrio.sudokusolver.ui.util.formatElapsedTime
 import com.galaxyrio.sudokusolver.ui.util.label
 
@@ -156,6 +159,30 @@ fun StatisticsScreen(
                         .fillMaxWidth()
                         .padding(top = 24.dp, bottom = 8.dp),
                 )
+            }
+
+            if (selectedDifficulty != null) {
+                val levelGames = uiState.finishedGames.filter { it.difficulty == selectedDifficulty }
+                item(key = "trend_heading") {
+                    StatisticsSectionHeading(R.string.statistics_trend_section)
+                }
+                item(key = "trend") {
+                    SolvingTimeCard(games = levelGames)
+                }
+            } else {
+                val levels = Difficulty.entries.mapNotNull { level ->
+                    uiState.statistics.firstOrNull { it.difficulty == level && it.gamesCompleted > 0 }
+                }
+                if (levels.isNotEmpty()) {
+                    item(key = "levels_heading") {
+                        StatisticsSectionHeading(R.string.statistics_levels_section)
+                    }
+                    levels.forEachIndexed { index, level ->
+                        item(key = "level_${level.difficulty.name}") {
+                            StatisticsLevelItem(level, index = index, count = levels.size)
+                        }
+                    }
+                }
             }
 
             item(key = "time_heading") {
@@ -295,6 +322,49 @@ private fun StatisticsDifficultyFilter(
 @Composable
 private fun Difficulty?.filterLabel(): String =
     this?.label() ?: stringResource(R.string.statistics_all_difficulties)
+
+@Composable
+private fun SolvingTimeCard(games: List<FinishedGame>) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceBright,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        if (games.size < 2) {
+            Text(
+                text = stringResource(R.string.statistics_trend_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp),
+            )
+        } else {
+            SolvingTimeChart(games = games, modifier = Modifier.padding(16.dp))
+        }
+    }
+}
+
+/** One level's solved games, average and best time, for the "All" overview. */
+@Composable
+private fun StatisticsLevelItem(statistics: GameStatistics, index: Int, count: Int) {
+    val summary = listOf(statistics).summarize(statistics.difficulty)
+    SegmentedListItem(
+        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceBright,
+        ),
+        content = { Text(statistics.difficulty.label()) },
+        supportingContent = {
+            Text(
+                stringResource(
+                    R.string.statistics_level_row,
+                    summary.gamesCompleted,
+                    summary.averageCompletionTimeSeconds.toDisplayTime(),
+                    summary.bestCompletionTimeSeconds.toDisplayTime(),
+                )
+            )
+        },
+    )
+}
 
 @Composable
 private fun StatisticsSectionHeading(@StringRes titleResource: Int) {

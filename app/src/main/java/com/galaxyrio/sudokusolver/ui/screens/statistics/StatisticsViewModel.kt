@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.galaxyrio.sudokusolver.data.GameRepository
 import com.galaxyrio.sudokusolver.domain.model.Difficulty
+import com.galaxyrio.sudokusolver.domain.model.FinishedGame
 import com.galaxyrio.sudokusolver.domain.model.GameStatistics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,12 +15,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class StatisticsUiState(
     val statistics: List<GameStatistics> = emptyList(),
+    /** Every solve since statistics were last cleared, oldest first. */
+    val finishedGames: List<FinishedGame> = emptyList(),
     val isLoading: Boolean = true,
     val hasLoadError: Boolean = false,
     val isClearing: Boolean = false,
@@ -45,13 +47,16 @@ class StatisticsViewModel(
     private val gameRepository: GameRepository,
 ) : ViewModel() {
     private val actionState = MutableStateFlow(StatisticsActionState())
-    private val statisticsState = gameRepository.statistics
-        .map { statistics ->
-            StatisticsUiState(
-                statistics = statistics,
-                isLoading = false,
-            )
-        }
+    private val statisticsState = combine(
+        gameRepository.statistics,
+        gameRepository.finishedGames,
+    ) { statistics, finishedGames ->
+        StatisticsUiState(
+            statistics = statistics,
+            finishedGames = finishedGames,
+            isLoading = false,
+        )
+    }
         .catch {
             emit(StatisticsUiState(isLoading = false, hasLoadError = true))
         }

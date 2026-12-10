@@ -31,6 +31,15 @@
 
     <string name="statistics_all_difficulties">全部</string>
     <string name="statistics_level">难度</string>
+    <string name="statistics_trend_section">解题用时</string>
+    <string name="statistics_trend_empty">在此难度至少完成两局，即可查看用时变化。</string>
+    <string name="statistics_trend_legend_day">圆点：每局。折线：每日平均。</string>
+    <string name="statistics_trend_legend_week">圆点：每局。折线：每周平均。</string>
+    <string name="statistics_trend_legend_month">圆点：每局。折线：每月平均。</string>
+    <string name="statistics_trend_description">%2$s 至 %3$s 共 %1$d 局的解题用时，平均用时从 %4$s 变为 %5$s。</string>
+    <string name="statistics_levels_section">各难度</string>
+    <string name="statistics_minutes">%1$d 分钟</string>
+    <string name="statistics_level_row">完成 %1$d 局 · 平均 %2$s · 最佳 %3$s</string>
     <string name="statistics_time_section">时间</string>
     <string name="statistics_total_play_time">总游玩时间</string>
     <string name="statistics_best_time">最佳时间</string>

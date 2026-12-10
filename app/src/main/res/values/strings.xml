@@ -31,6 +31,15 @@
 
     <string name="statistics_all_difficulties">All</string>
     <string name="statistics_level">Level</string>
+    <string name="statistics_trend_section">Solving time</string>
+    <string name="statistics_trend_empty">Solve at least two games at this level to see your times over time.</string>
+    <string name="statistics_trend_legend_day">Dots: each game. Line: average per day.</string>
+    <string name="statistics_trend_legend_week">Dots: each game. Line: average per week.</string>
+    <string name="statistics_trend_legend_month">Dots: each game. Line: average per month.</string>
+    <string name="statistics_trend_description">Solving times of %1$d games from %2$s to %3$s. Average went from %4$s to %5$s.</string>
+    <string name="statistics_levels_section">By level</string>
+    <string name="statistics_minutes">%1$d min</string>
+    <string name="statistics_level_row">%1$d solved · average %2$s · best %3$s</string>
     <string name="statistics_time_section">Time</string>
     <string name="statistics_total_play_time">Total play time</string>
     <string name="statistics_best_time">Best time</string>
