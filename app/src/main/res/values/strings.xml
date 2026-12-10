@@ -30,6 +30,7 @@
     <string name="difficulty_diabolical">Diabolical</string>
 
     <string name="statistics_all_difficulties">All</string>
+    <string name="statistics_level">Level</string>
     <string name="statistics_time_section">Time</string>
     <string name="statistics_total_play_time">Total play time</string>
     <string name="statistics_best_time">Best time</string>

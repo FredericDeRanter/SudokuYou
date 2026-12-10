@@ -1,9 +1,7 @@
 package com.galaxyrio.sudokusolver.ui.screens.statistics
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,17 +12,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHost
@@ -39,14 +38,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.galaxyrio.sudokusolver.R
@@ -250,6 +247,8 @@ fun StatisticsScreen(
     }
 }
 
+/** A dropdown, because nine levels plus "All" no longer fit side by side as buttons. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StatisticsDifficultyFilter(
     selectedDifficulty: Difficulty?,
@@ -257,64 +256,45 @@ private fun StatisticsDifficultyFilter(
     modifier: Modifier = Modifier,
 ) {
     val options = remember { listOf<Difficulty?>(null) + Difficulty.entries }
-    val labels = options.map { difficulty ->
-        difficulty?.label() ?: stringResource(R.string.statistics_all_difficulties)
-    }
-    val interactionSources = remember {
-        List(options.size) { MutableInteractionSource() }
-    }
+    var expanded by rememberSaveable { mutableStateOf(false) }
 
-    ButtonGroup(
-        overflowIndicator = { menuState ->
-            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
-        },
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
         modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        options.forEachIndexed { index, difficulty ->
-            val isSelected = selectedDifficulty == difficulty
-            val label = labels[index]
-            val interactionSource = interactionSources[index]
-            customItem(
-                buttonGroupContent = {
-                    Button(
-                        onClick = { onDifficultySelected(difficulty) },
-                        colors = if (isSelected) {
-                            ButtonDefaults.buttonColors()
-                        } else {
-                            ButtonDefaults.filledTonalButtonColors()
-                        },
-                        interactionSource = interactionSource,
-                        contentPadding = PaddingValues(horizontal = 8.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .animateWidth(
-                                interactionSource = interactionSource,
-                                compressionLimit = 8.dp,
-                            )
-                            .height(48.dp)
-                            .semantics { selected = isSelected },
-                    ) {
-                        Text(
-                            text = label,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                },
-                menuContent = { menuState ->
-                    DropdownMenuItem(
-                        text = { Text(label) },
-                        onClick = {
-                            onDifficultySelected(difficulty)
-                            menuState.dismiss()
-                        },
-                    )
-                },
-            )
+        OutlinedTextField(
+            value = selectedDifficulty.filterLabel(),
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            label = { Text(stringResource(R.string.statistics_level)) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+            modifier = Modifier
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                .fillMaxWidth(),
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            options.forEach { difficulty ->
+                DropdownMenuItem(
+                    text = { Text(difficulty.filterLabel()) },
+                    onClick = {
+                        onDifficultySelected(difficulty)
+                        expanded = false
+                    },
+                    modifier = Modifier.semantics { selected = difficulty == selectedDifficulty },
+                )
+            }
         }
     }
 }
+
+@Composable
+private fun Difficulty?.filterLabel(): String =
+    this?.label() ?: stringResource(R.string.statistics_all_difficulties)
 
 @Composable
 private fun StatisticsSectionHeading(@StringRes titleResource: Int) {
