@@ -7,6 +7,8 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.galaxyrio.sudokusolver.domain.game.SudokuValidator
+import com.galaxyrio.sudokusolver.domain.model.puzzleKey
 
 @Database(
     entities = [
@@ -14,8 +16,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PuzzleInventoryEntity::class,
         GameStatisticsEntity::class,
         StatisticsMetadataEntity::class,
+        FinishedGameEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -41,6 +44,7 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_4_5,
                         MIGRATION_5_6,
                         MIGRATION_6_7,
+                        MIGRATION_7_8,
                     )
                     .build()
                     .also { instance = it }
@@ -108,6 +112,54 @@ abstract class AppDatabase : RoomDatabase() {
         private val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE games ADD COLUMN advancedNotes TEXT")
+            }
+        }
+
+        /**
+         * Adds one row per solved game. Solved games still in the games table, and counted in the
+         * current statistics (not cleared since), are copied in, using their last-played time as
+         * the finishing time. Solved games that were deleted earlier can't be recovered.
+         */
+        internal val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `finished_games` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`puzzleKey` TEXT NOT NULL, " +
+                        "`difficulty` TEXT NOT NULL, " +
+                        "`finishedAt` INTEGER NOT NULL, " +
+                        "`solvingTimeSeconds` INTEGER NOT NULL, " +
+                        "`gameId` INTEGER)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_finished_games_puzzleKey` " +
+                        "ON `finished_games` (`puzzleKey`)"
+                )
+
+                val converters = Converters()
+                db.query(
+                    "SELECT id, difficulty, sudoku, timeSpent, lastPlayed FROM games " +
+                        "WHERE statisticsGeneration = " +
+                        "(SELECT COALESCE(MAX(generation), 0) FROM statistics_metadata) " +
+                        "ORDER BY lastPlayed"
+                ).use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val sudoku = converters.toSudoku(cursor.getString(2))
+                        if (!SudokuValidator.isSolved(sudoku)) continue
+                        db.execSQL(
+                            "INSERT INTO finished_games " +
+                                "(puzzleKey, difficulty, finishedAt, solvingTimeSeconds, gameId) " +
+                                "VALUES (?, ?, ?, ?, ?)",
+                            arrayOf<Any>(
+                                sudoku.puzzleKey(),
+                                cursor.getString(1),
+                                cursor.getLong(4),
+                                cursor.getLong(3),
+                                cursor.getLong(0),
+                            ),
+                        )
+                    }
+                }
             }
         }
 

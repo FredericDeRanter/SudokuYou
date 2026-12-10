@@ -1,5 +1,6 @@
 package com.galaxyrio.sudokusolver.data
 
+import com.galaxyrio.sudokusolver.data.local.FinishedGameEntity
 import com.galaxyrio.sudokusolver.data.local.GameDao
 import com.galaxyrio.sudokusolver.data.local.GameEntity
 import com.galaxyrio.sudokusolver.data.local.GameStatisticsEntity
@@ -9,6 +10,7 @@ import com.galaxyrio.sudokusolver.domain.game.PuzzleDifficultyEvaluator
 import com.galaxyrio.sudokusolver.domain.game.SudokuGenerator
 import com.galaxyrio.sudokusolver.domain.model.AdvancedNotes
 import com.galaxyrio.sudokusolver.domain.model.Difficulty
+import com.galaxyrio.sudokusolver.domain.model.FinishedGame
 import com.galaxyrio.sudokusolver.domain.model.GameStatistics
 import com.galaxyrio.sudokusolver.domain.model.SavedGame
 import com.galaxyrio.sudokusolver.domain.model.Sudoku
@@ -35,6 +37,12 @@ class OfflineGameRepository(
         gameDao.observeStatistics().map { statistics ->
             statistics.map(GameStatisticsEntity::asExternalModel)
         }
+
+    override val finishedGames: Flow<List<FinishedGame>> =
+        gameDao.observeFinishedGames().map { games -> games.map(FinishedGameEntity::asExternalModel) }
+
+    override suspend fun finishedGames(puzzleKey: String): List<FinishedGame> =
+        gameDao.getFinishedGames(puzzleKey).map(FinishedGameEntity::asExternalModel)
 
     override suspend fun getGame(id: Long): SavedGame? {
         val storedGame = gameDao.getGame(id) ?: return null

@@ -305,6 +305,9 @@
     <string name="game_completed">完成题目</string>
     <string name="game_congratulations">恭喜，你解开了这道题！</string>
     <string name="game_completion_time">用时：%1$s</string>
+    <string name="game_previous_best">本题此前最佳：%1$s</string>
+    <string name="game_new_best">本题新纪录！</string>
+    <string name="game_play_again">再玩一次</string>
     <string name="game_hint_loading">正在生成逻辑解题步骤…</string>
     <string name="game_hint_apply_next">应用当前棋盘的下一步</string>
     <string name="game_hint_apply_recovery">恢复棋盘上标出的问题</string>

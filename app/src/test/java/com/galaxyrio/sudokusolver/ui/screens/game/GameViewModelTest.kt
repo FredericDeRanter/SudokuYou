@@ -14,6 +14,8 @@ import com.galaxyrio.sudokusolver.domain.model.AdvancedNoteLineStyle
 import com.galaxyrio.sudokusolver.domain.model.AdvancedNotes
 import com.galaxyrio.sudokusolver.domain.model.Cell
 import com.galaxyrio.sudokusolver.domain.model.Difficulty
+import com.galaxyrio.sudokusolver.domain.model.FinishedGame
+import com.galaxyrio.sudokusolver.domain.model.puzzleKey
 import com.galaxyrio.sudokusolver.domain.model.GameStatistics
 import com.galaxyrio.sudokusolver.domain.model.SavedGame
 import com.galaxyrio.sudokusolver.domain.model.Sudoku
@@ -75,6 +77,21 @@ class GameViewModelTest {
         assertEquals(before.selectedCell, after.selectedCell)
         assertEquals(before.selectedNumber, after.selectedNumber)
         assertEquals(before.canUndo, after.canUndo)
+    }
+
+    @Test
+    fun unfinishedGameShowsTheFastestEarlierSolveOfTheSamePuzzle() = runViewModelTest {
+        val repository = FakeGameRepository()
+        val key = Sudoku().puzzleKey()
+        repository.earlierSolves = listOf(
+            FinishedGame(key, Difficulty.EASY, finishedAtEpochMillis = 1, solvingTimeSeconds = 400),
+            FinishedGame(key, Difficulty.EASY, finishedAtEpochMillis = 2, solvingTimeSeconds = 310),
+            FinishedGame("other", Difficulty.EASY, finishedAtEpochMillis = 3, solvingTimeSeconds = 5),
+        )
+        val viewModel = GameViewModel(repository, Difficulty.EASY, null)
+        advanceUntilIdle()
+
+        assertEquals(310L, viewModel.uiState.value.previousBestSeconds)
     }
 
     @Test
@@ -1383,6 +1400,10 @@ class GameViewModelTest {
         val deletedIds = mutableListOf<Long>()
         var createdDifficulty: Difficulty? = null
         var createCount = 0
+        var earlierSolves = emptyList<FinishedGame>()
+
+        override suspend fun finishedGames(puzzleKey: String): List<FinishedGame> =
+            earlierSolves.filter { it.puzzleKey == puzzleKey }
         var failSaves: Boolean = false
 
         override suspend fun getGame(id: Long): SavedGame? =

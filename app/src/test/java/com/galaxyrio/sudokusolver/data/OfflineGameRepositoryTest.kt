@@ -1,11 +1,13 @@
 package com.galaxyrio.sudokusolver.data
 
+import com.galaxyrio.sudokusolver.data.local.FinishedGameEntity
 import com.galaxyrio.sudokusolver.data.local.GameDao
 import com.galaxyrio.sudokusolver.data.local.GameEntity
 import com.galaxyrio.sudokusolver.data.local.GameStatisticsEntity
 import com.galaxyrio.sudokusolver.data.local.StatisticsMetadataEntity
 import com.galaxyrio.sudokusolver.domain.model.Difficulty
 import com.galaxyrio.sudokusolver.domain.model.Sudoku
+import com.galaxyrio.sudokusolver.domain.model.puzzleKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -70,6 +72,49 @@ class OfflineGameRepositoryTest {
         assertEquals(game.id, repository.getGame(game.id)?.id)
     }
 
+    @Test
+    fun solvingAGameRecordsItOnceAndAReplayIsComparedByPuzzle() = runTest {
+        val repository = OfflineGameRepository(
+            gameDao = FakeGameDao(),
+            puzzleInventory = FakePuzzleInventory(Sudoku.fromGridString(PUZZLE)),
+        )
+        val game = repository.createGame(Difficulty.EASY)
+        val solved = game.copy(sudoku = game.sudoku.filledWith(SOLUTION), timeSpentSeconds = 300)
+
+        repository.saveGame(solved)
+        // Saving the solved board again, e.g. when leaving the screen, doesn't add a second row.
+        repository.saveGame(solved.copy(lastPlayedEpochMillis = solved.lastPlayedEpochMillis + 1))
+        // Play again: back to the givens, then solved faster.
+        repository.saveGame(game.copy(timeSpentSeconds = 0))
+        repository.saveGame(solved.copy(timeSpentSeconds = 240))
+
+        val key = game.sudoku.puzzleKey()
+        assertEquals(listOf(300L, 240L), repository.finishedGames(key).map { it.solvingTimeSeconds })
+        assertEquals(2, repository.finishedGames.first().size)
+        assertEquals(Difficulty.EASY, repository.finishedGames.first().first().difficulty)
+
+        repository.clearStatistics()
+        assertEquals(emptyList<Any>(), repository.finishedGames.first())
+    }
+
+    @Test
+    fun puzzleKeyIgnoresEnteredDigitsAndNotes() {
+        val puzzle = Sudoku.fromGridString(PUZZLE)
+        val played = puzzle.setCell(0, 2, value = 4).toggleCandidate(0, 3, 6)
+
+        assertEquals(puzzle.puzzleKey(), played.puzzleKey())
+        assertEquals(PUZZLE.replace('.', '0'), puzzle.puzzleKey())
+    }
+
+    private fun Sudoku.filledWith(solution: String): Sudoku =
+        solution.foldIndexed(this) { index, board, digit ->
+            if (board.cells[index].value != 0) {
+                board
+            } else {
+                board.setCell(index / 9, index % 9, value = digit.digitToInt())
+            }
+        }
+
     private class FakePuzzleInventory(
         private var cachedPuzzle: Sudoku?,
     ) : PuzzleInventory {
@@ -131,6 +176,21 @@ class OfflineGameRepositoryTest {
 
         override suspend fun deleteAllStatistics() {
             statistics.value = emptyList()
+        }
+
+        private val finished = MutableStateFlow(emptyList<FinishedGameEntity>())
+
+        override fun observeFinishedGames(): Flow<List<FinishedGameEntity>> = finished
+
+        override suspend fun getFinishedGames(puzzleKey: String): List<FinishedGameEntity> =
+            finished.value.filter { it.puzzleKey == puzzleKey }
+
+        override suspend fun insertFinishedGame(game: FinishedGameEntity) {
+            finished.value = finished.value + game.copy(id = finished.value.size + 1L)
+        }
+
+        override suspend fun deleteAllFinishedGames() {
+            finished.value = emptyList()
         }
     }
 

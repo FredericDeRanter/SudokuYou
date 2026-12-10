@@ -26,6 +26,7 @@ import com.galaxyrio.sudokusolver.domain.model.AdvancedNotes
 import com.galaxyrio.sudokusolver.domain.model.Cell
 import com.galaxyrio.sudokusolver.domain.model.Difficulty
 import com.galaxyrio.sudokusolver.domain.model.SavedGame
+import com.galaxyrio.sudokusolver.domain.model.puzzleKey
 import com.galaxyrio.sudokusolver.domain.model.Sudoku
 import com.galaxyrio.sudokusolver.domain.model.SudokuSolution
 import com.galaxyrio.sudokusolver.domain.solver.CellRef
@@ -110,6 +111,8 @@ data class GameUiState(
     val immediateHintRequestId: Long = 0,
     val hasPersistenceError: Boolean = false,
     val completionFlash: CompletionFlash? = null,
+    /** Fastest earlier solve of this same puzzle, before the current attempt; null if none. */
+    val previousBestSeconds: Long? = null,
 ) {
     /** Quick write applies unless advanced note mode (AN) has taken over the digit keys. */
     val isQuickWriteActive: Boolean
@@ -587,9 +590,10 @@ class GameViewModel(
         includeCandidates = latestSettings.includeCandidatesInCurrentExport,
     )
 
+    /** Starts this puzzle over from the givens; also how a solved puzzle is played again. */
     fun restartGame() {
         val state = mutableUiState.value
-        if (state.isLoading || state.hasLoadError || state.isComplete || state.gameId == null) return
+        if (state.isLoading || state.hasLoadError || state.gameId == null) return
 
         timerJob?.cancel()
         timerJob = null
@@ -623,6 +627,27 @@ class GameViewModel(
         }
         persistCurrentGame()
         startTimerIfNeeded()
+        loadPreviousBest()
+    }
+
+    /**
+     * Looks up earlier solves of this puzzle once an attempt is under way. Not for a game that is
+     * already solved when opened: its own solve is among the records and can't be told apart.
+     */
+    private fun loadPreviousBest() {
+        val key = mutableUiState.value.sudoku.puzzleKey()
+        viewModelScope.launch {
+            // Let the restart's save land first, so a just-finished solve is included.
+            persistenceJob?.join()
+            val best = try {
+                gameRepository.finishedGames(key).minOfOrNull { it.solvingTimeSeconds }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                null
+            }
+            mutableUiState.update { it.copy(previousBestSeconds = best) }
+        }
     }
 
     /** Removes every pencil mark from the board in a single undoable step; placed digits stay. */
@@ -1018,6 +1043,7 @@ class GameViewModel(
                     isComplete = isComplete,
                 ).withGameSettings(latestSettings)
                 startTimerIfNeeded()
+                if (!isComplete) loadPreviousBest()
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {

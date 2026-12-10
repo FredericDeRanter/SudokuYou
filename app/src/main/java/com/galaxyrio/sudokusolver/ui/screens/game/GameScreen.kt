@@ -50,6 +50,7 @@ import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -730,6 +731,7 @@ private fun GameScaffold(
 
             AdaptiveGameContent(
                 uiState = uiState,
+                onPlayAgain = onRestart,
                 boardConfig = boardConfig,
                 isHintVisible = isHintVisible,
                 isHintLayoutElevated = isHintLayoutElevated,
@@ -1188,6 +1190,7 @@ private fun AdaptiveGameContent(
     onToggleDashedLineTool: () -> Unit,
     modifier: Modifier = Modifier,
     boardModifier: Modifier = Modifier,
+    onPlayAgain: () -> Unit = {},
 ) {
     BoxWithConstraints(modifier = modifier) {
         // Landscape always puts the keypad beside the board. Portrait stacks it below, unless the
@@ -1247,6 +1250,7 @@ private fun AdaptiveGameContent(
                 }
                 GameControlArea(
                     uiState = uiState,
+                    onPlayAgain = onPlayAgain,
                     isNumberPadVisible = !isHintLayoutElevated,
                     onNumberPadBoundsChanged = onNumberPadBoundsChanged,
                     onNumberSelected = onNumberSelected,
@@ -1293,6 +1297,7 @@ private fun AdaptiveGameContent(
                 )
                 GameControlArea(
                     uiState = uiState,
+                    onPlayAgain = onPlayAgain,
                     isNumberPadVisible = !isHintLayoutElevated,
                     onNumberPadBoundsChanged = onNumberPadBoundsChanged,
                     onNumberSelected = onNumberSelected,
@@ -1411,6 +1416,7 @@ private fun SolverState.toDisplaySudoku(reference: Sudoku): Sudoku = Sudoku(
 @Composable
 private fun GameControlArea(
     uiState: GameUiState,
+    onPlayAgain: () -> Unit,
     isNumberPadVisible: Boolean,
     onNumberPadBoundsChanged: (Rect) -> Unit,
     onNumberSelected: (Int) -> Unit,
@@ -1432,6 +1438,10 @@ private fun GameControlArea(
         if (uiState.isComplete) {
             CompletedGame(
                 elapsedTime = formatElapsedTime(uiState.timeSpentSeconds),
+                previousBest = uiState.previousBestSeconds?.let(::formatElapsedTime),
+                isNewBest = uiState.previousBestSeconds
+                    ?.let { uiState.timeSpentSeconds < it } == true,
+                onPlayAgain = onPlayAgain,
             )
         } else {
             AnimatedVisibility(
@@ -1492,8 +1502,17 @@ private fun GameControlArea(
     }
 }
 
+/**
+ * [previousBest] is the fastest earlier solve of this same puzzle, if it was played before; it is
+ * shown with a "new best" line when this attempt beat it.
+ */
 @Composable
-private fun CompletedGame(elapsedTime: String) {
+private fun CompletedGame(
+    elapsedTime: String,
+    previousBest: String?,
+    isNewBest: Boolean,
+    onPlayAgain: () -> Unit,
+) {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -1528,6 +1547,25 @@ private fun CompletedGame(elapsedTime: String) {
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
+                if (previousBest != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.game_previous_best, previousBest),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                    if (isNewBest) {
+                        Text(
+                            text = stringResource(R.string.game_new_best),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+                FilledTonalButton(onClick = onPlayAgain) {
+                    Text(stringResource(R.string.game_play_again))
+                }
             }
         }
 

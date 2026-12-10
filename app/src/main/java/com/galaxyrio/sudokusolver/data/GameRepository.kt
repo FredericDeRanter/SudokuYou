@@ -1,14 +1,23 @@
 package com.galaxyrio.sudokusolver.data
 
 import com.galaxyrio.sudokusolver.domain.model.Difficulty
+import com.galaxyrio.sudokusolver.domain.model.FinishedGame
 import com.galaxyrio.sudokusolver.domain.model.GameStatistics
 import com.galaxyrio.sudokusolver.domain.model.SavedGame
 import com.galaxyrio.sudokusolver.domain.model.Sudoku
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 interface GameRepository {
     val savedGames: Flow<List<SavedGame>>
     val statistics: Flow<List<GameStatistics>>
+
+    /** Every solved game since statistics were last cleared, oldest first. */
+    val finishedGames: Flow<List<FinishedGame>>
+        get() = flowOf(emptyList())
+
+    /** Earlier solves of the puzzle with this [puzzleKey], oldest first. */
+    suspend fun finishedGames(puzzleKey: String): List<FinishedGame> = emptyList()
 
     suspend fun getGame(id: Long): SavedGame?
 

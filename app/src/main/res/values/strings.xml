@@ -310,6 +310,9 @@
     <string name="game_completed">Puzzle complete</string>
     <string name="game_congratulations">Congratulations! You solved it.</string>
     <string name="game_completion_time">Time: %1$s</string>
+    <string name="game_previous_best">Previous best on this puzzle: %1$s</string>
+    <string name="game_new_best">New best for this puzzle!</string>
+    <string name="game_play_again">Play again</string>
     <string name="game_hint_loading">Building the logical solution…</string>
     <string name="game_hint_apply_next">Apply the board’s next step</string>
     <string name="game_hint_apply_recovery">Restore the highlighted board errors</string>

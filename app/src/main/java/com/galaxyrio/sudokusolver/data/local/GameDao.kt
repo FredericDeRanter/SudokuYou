@@ -5,8 +5,15 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import com.galaxyrio.sudokusolver.domain.game.SudokuValidator
 import com.galaxyrio.sudokusolver.domain.model.Difficulty
+import com.galaxyrio.sudokusolver.domain.model.puzzleKey
 import kotlinx.coroutines.flow.Flow
+
+/** Same rule as the statistics: solved now, and not already solved in the previous save. */
+private fun GameEntity.isNewlySolved(previous: GameEntity?): Boolean =
+    SudokuValidator.isSolved(sudoku) &&
+        previous?.let { SudokuValidator.isSolved(it.sudoku) } != true
 
 @Dao
 interface GameDao {
@@ -43,6 +50,18 @@ interface GameDao {
     @Query("DELETE FROM game_statistics")
     suspend fun deleteAllStatistics()
 
+    @Query("SELECT * FROM finished_games ORDER BY finishedAt")
+    fun observeFinishedGames(): Flow<List<FinishedGameEntity>>
+
+    @Query("SELECT * FROM finished_games WHERE puzzleKey = :puzzleKey ORDER BY finishedAt")
+    suspend fun getFinishedGames(puzzleKey: String): List<FinishedGameEntity>
+
+    @Insert
+    suspend fun insertFinishedGame(game: FinishedGameEntity)
+
+    @Query("DELETE FROM finished_games")
+    suspend fun deleteAllFinishedGames()
+
     @Transaction
     suspend fun upsertGameWithStatistics(game: GameEntity): Long {
         val generation = getStatisticsGeneration() ?: 0
@@ -60,6 +79,17 @@ interface GameDao {
                 currentGeneration = generation,
             )
         )
+        if (persisted.isNewlySolved(previous)) {
+            insertFinishedGame(
+                FinishedGameEntity(
+                    puzzleKey = persisted.sudoku.puzzleKey(),
+                    difficulty = persisted.difficulty,
+                    finishedAt = persisted.lastPlayed,
+                    solvingTimeSeconds = persisted.timeSpent,
+                    gameId = id,
+                )
+            )
+        }
         return id
     }
 
@@ -67,6 +97,7 @@ interface GameDao {
     suspend fun clearStatistics() {
         val nextGeneration = (getStatisticsGeneration() ?: 0) + 1
         deleteAllStatistics()
+        deleteAllFinishedGames()
         upsertStatisticsMetadata(
             StatisticsMetadataEntity(generation = nextGeneration)
         )
