@@ -46,6 +46,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 
 data class CellPosition(
@@ -113,6 +114,8 @@ data class GameUiState(
     val completionFlash: CompletionFlash? = null,
     /** Fastest earlier solve of this same puzzle, before the current attempt; null if none. */
     val previousBestSeconds: Long? = null,
+    /** How much work the puzzle's solve path takes; null until it has been rated. */
+    val pathScore: Int? = null,
 ) {
     /** Quick write applies unless advanced note mode (AN) has taken over the digit keys. */
     val isQuickWriteActive: Boolean
@@ -206,6 +209,7 @@ class GameViewModel(
 
     /** The cell and resulting board of the latest quick-write placement, used to undo it on a re-tap. */
     private var lastQuickWrite: Pair<CellPosition, Sudoku>? = null
+    private var pathScoreJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -630,6 +634,18 @@ class GameViewModel(
         loadPreviousBest()
     }
 
+    /** Follows the puzzle's path score, which appears once the background rating gets to it. */
+    private fun observePathScore(puzzleKey: String) {
+        pathScoreJob?.cancel()
+        pathScoreJob = viewModelScope.launch {
+            gameRepository.pathScores
+                .catch { /* The score is a detail; the game plays fine without it. */ }
+                .collect { scores ->
+                    mutableUiState.update { it.copy(pathScore = scores[puzzleKey]) }
+                }
+        }
+    }
+
     /**
      * Looks up earlier solves of this puzzle once an attempt is under way. Not for a game that is
      * already solved when opened: its own solve is among the records and can't be told apart.
@@ -1044,6 +1060,7 @@ class GameViewModel(
                 ).withGameSettings(latestSettings)
                 startTimerIfNeeded()
                 if (!isComplete) loadPreviousBest()
+                observePathScore(game.sudoku.puzzleKey())
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {

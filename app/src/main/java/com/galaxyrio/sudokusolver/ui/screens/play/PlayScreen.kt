@@ -106,6 +106,7 @@ import com.galaxyrio.sudokusolver.ui.guide.LocalUsageGuide
 import com.galaxyrio.sudokusolver.ui.guide.guideTarget
 import com.galaxyrio.sudokusolver.ui.util.formatElapsedTime
 import com.galaxyrio.sudokusolver.ui.util.label
+import com.galaxyrio.sudokusolver.ui.util.labelWithScore
 import com.galaxyrio.sudokusolver.ui.util.titleResource
 import java.text.DateFormat
 import java.text.SimpleDateFormat
@@ -866,7 +867,7 @@ private fun SavedGameItem(
             },
             supportingContent = {
                 Text(
-                    text = "${game.difficulty.label()}\n$details",
+                    text = "${game.difficulty.labelWithScore(game.pathScore)}\n$details",
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )

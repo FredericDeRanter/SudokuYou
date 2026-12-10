@@ -46,16 +46,23 @@ class PlayViewModelTest {
                 sudoku = Sudoku().setCell(0, 0, 5),
                 timeSpentSeconds = 42,
             )
+            val repository = FakeGameRepository(game)
             val viewModel = ViewModelProvider(
                 owner,
-                PlayViewModel.factory(FakeGameRepository(game)),
+                PlayViewModel.factory(repository),
             )[PlayViewModel::class.java]
             collectionJob = backgroundScope.launch {
                 viewModel.uiState.collect()
             }
             advanceUntilIdle()
+            assertEquals(null, viewModel.uiState.value.savedGames.single().pathScore)
+
+            // The score shows up once the background rating has stored it.
+            repository.scores.value = mapOf(game.sudoku.puzzleKey() to 151)
+            advanceUntilIdle()
 
             val summary = viewModel.uiState.value.savedGames.single()
+            assertEquals(151, summary.pathScore)
             assertFalse(viewModel.uiState.value.isLoading)
             assertEquals(game.id, summary.id)
             assertEquals(Difficulty.DIFFICULT, summary.difficulty)
@@ -203,6 +210,8 @@ class PlayViewModelTest {
         override val statistics: Flow<List<GameStatistics>> = stats
         val finished = MutableStateFlow(emptyList<FinishedGame>())
         override val finishedGames: Flow<List<FinishedGame>> = finished
+        val scores = MutableStateFlow(emptyMap<String, Int>())
+        override val pathScores: Flow<Map<String, Int>> = scores
         var failDeletes = false
 
         override suspend fun getGame(id: Long): SavedGame? =

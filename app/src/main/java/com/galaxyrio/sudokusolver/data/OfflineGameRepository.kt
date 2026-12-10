@@ -25,6 +25,7 @@ class OfflineGameRepository(
     private val generator: SudokuGenerator = SudokuGenerator(),
     private val computationDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val puzzleInventory: PuzzleInventory = EmptyPuzzleInventory,
+    puzzleRatings: PuzzleRatings = EmptyPuzzleRatings,
 ) : GameRepository {
     private val solutionResolver = PuzzleSolutionResolver()
     private val importedSolutionResolver = ImportedPuzzleSolutionResolver()
@@ -40,6 +41,8 @@ class OfflineGameRepository(
 
     override val finishedGames: Flow<List<FinishedGame>> =
         gameDao.observeFinishedGames().map { games -> games.map(FinishedGameEntity::asExternalModel) }
+
+    override val pathScores: Flow<Map<String, Int>> = puzzleRatings.pathScores
 
     override suspend fun finishedGames(puzzleKey: String): List<FinishedGame> =
         gameDao.getFinishedGames(puzzleKey).map(FinishedGameEntity::asExternalModel)

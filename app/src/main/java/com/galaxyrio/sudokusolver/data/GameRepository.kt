@@ -16,6 +16,13 @@ interface GameRepository {
     val finishedGames: Flow<List<FinishedGame>>
         get() = flowOf(emptyList())
 
+    /**
+     * Path score per puzzle key: how much work the solve path takes. Puzzles appear once they
+     * have been rated in the background; unratable puzzles never do.
+     */
+    val pathScores: Flow<Map<String, Int>>
+        get() = flowOf(emptyMap())
+
     /** Earlier solves of the puzzle with this [puzzleKey], oldest first. */
     suspend fun finishedGames(puzzleKey: String): List<FinishedGame> = emptyList()
 

@@ -12,6 +12,15 @@ import com.materialkolor.PaletteStyle
 @Composable
 fun Difficulty.label(): String = stringResource(labelResource)
 
+/** "Devious · score 151"; just the level while the puzzle hasn't been rated. */
+@Composable
+fun Difficulty.labelWithScore(pathScore: Int?): String =
+    if (pathScore == null) {
+        label()
+    } else {
+        stringResource(R.string.level_with_path_score, label(), pathScore)
+    }
+
 @Composable
 internal fun TechniqueLevel.label(): String = stringResource(
     when (this) {

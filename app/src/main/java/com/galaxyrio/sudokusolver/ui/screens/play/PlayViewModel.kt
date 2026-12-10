@@ -35,6 +35,8 @@ data class SavedGameSummary(
     /** How often this puzzle was solved, and the fastest time, across all its games. */
     val solveCount: Int = 0,
     val bestSolveSeconds: Long? = null,
+    /** How much work the puzzle's solve path takes; null until it has been rated. */
+    val pathScore: Int? = null,
 )
 
 enum class PlayImportError {
@@ -73,10 +75,11 @@ class PlayViewModel(
         gameRepository.savedGames,
         gameRepository.finishedGames,
         gameRepository.statistics,
-    ) { games, finishedGames, statistics ->
+        gameRepository.pathScores,
+    ) { games, finishedGames, statistics, pathScores ->
         val solvesByPuzzle = finishedGames.groupBy(FinishedGame::puzzleKey)
         PlayUiState(
-            savedGames = games.map { game -> game.asSummary(solvesByPuzzle) },
+            savedGames = games.map { game -> game.asSummary(solvesByPuzzle, pathScores) },
             suggestedDifficulty = finishedGames.maxByOrNull(FinishedGame::finishedAtEpochMillis)
                 ?.difficulty
                 ?: games.maxByOrNull(SavedGame::lastPlayedEpochMillis)?.difficulty
@@ -166,7 +169,10 @@ class PlayViewModel(
     }
 }
 
-private fun SavedGame.asSummary(solvesByPuzzle: Map<String, List<FinishedGame>>): SavedGameSummary {
+private fun SavedGame.asSummary(
+    solvesByPuzzle: Map<String, List<FinishedGame>>,
+    pathScores: Map<String, Int>,
+): SavedGameSummary {
     val solvedCells = sudoku.cells.count { it.isSolved() }
     val key = sudoku.puzzleKey()
     val solves = solvesByPuzzle[key].orEmpty()
@@ -174,6 +180,7 @@ private fun SavedGame.asSummary(solvesByPuzzle: Map<String, List<FinishedGame>>)
         puzzleKey = key,
         solveCount = solves.size,
         bestSolveSeconds = solves.minOfOrNull(FinishedGame::solvingTimeSeconds),
+        pathScore = pathScores[key],
         id = id,
         lastPlayedEpochMillis = lastPlayedEpochMillis,
         difficulty = difficulty,

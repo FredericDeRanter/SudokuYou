@@ -10,6 +10,8 @@ import com.galaxyrio.sudokusolver.data.settings.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import com.galaxyrio.sudokusolver.domain.model.puzzleKey
 
 class AppContainer(context: Context) {
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -25,10 +27,29 @@ class AppContainer(context: Context) {
         )
     }
 
+    private val puzzleRatings: PuzzleRatings by lazy {
+        val gameDao = database.gameDao()
+        LocalPuzzleRatings(
+            ratingDao = database.puzzleRatingDao(),
+            // Saved games first, most recently played first, then older solves.
+            puzzleKeys = combine(
+                gameDao.observeAllGames(),
+                gameDao.observeFinishedGames(),
+            ) { games, finishedGames ->
+                buildSet {
+                    games.forEach { add(it.sudoku.puzzleKey()) }
+                    finishedGames.asReversed().forEach { add(it.puzzleKey) }
+                }
+            },
+            applicationScope = applicationScope,
+        )
+    }
+
     val gameRepository: GameRepository by lazy {
         OfflineGameRepository(
             gameDao = database.gameDao(),
             puzzleInventory = puzzleInventory,
+            puzzleRatings = puzzleRatings,
         )
     }
 

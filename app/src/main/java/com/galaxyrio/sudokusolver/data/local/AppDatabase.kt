@@ -17,14 +17,16 @@ import com.galaxyrio.sudokusolver.domain.model.puzzleKey
         GameStatisticsEntity::class,
         StatisticsMetadataEntity::class,
         FinishedGameEntity::class,
+        PuzzleRatingEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun gameDao(): GameDao
     abstract fun puzzleInventoryDao(): PuzzleInventoryDao
+    abstract fun puzzleRatingDao(): PuzzleRatingDao
 
     companion object {
         @Volatile
@@ -45,6 +47,7 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_5_6,
                         MIGRATION_6_7,
                         MIGRATION_7_8,
+                        MIGRATION_8_9,
                     )
                     .build()
                     .also { instance = it }
@@ -112,6 +115,19 @@ abstract class AppDatabase : RoomDatabase() {
         private val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE games ADD COLUMN advancedNotes TEXT")
+            }
+        }
+
+        /** Adds path scores per puzzle; they are filled in the background after start-up. */
+        internal val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `puzzle_ratings` (" +
+                        "`puzzleKey` TEXT NOT NULL, " +
+                        "`pathScore` INTEGER, " +
+                        "`ratingVersion` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`puzzleKey`))"
+                )
             }
         }
 

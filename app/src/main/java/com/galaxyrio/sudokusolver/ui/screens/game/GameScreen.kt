@@ -135,7 +135,7 @@ import com.galaxyrio.sudokusolver.ui.screens.play.gameContainerKey
 import com.galaxyrio.sudokusolver.ui.screens.play.thumbnailKey
 import com.galaxyrio.sudokusolver.domain.solver.TechniqueId
 import com.galaxyrio.sudokusolver.ui.util.formatElapsedTime
-import com.galaxyrio.sudokusolver.ui.util.label
+import com.galaxyrio.sudokusolver.ui.util.labelWithScore
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -651,7 +651,7 @@ private fun GameScaffold(
                     label = "game_top_bar_visibility",
                 ) {
                     GameTopBar(
-                        difficulty = uiState.difficulty.label(),
+                        difficulty = uiState.difficulty.labelWithScore(uiState.pathScore),
                         elapsedTime = formatElapsedTime(uiState.timeSpentSeconds),
                         isAdvancedMode = uiState.isAdvancedMode,
                         hasAdvancedDraft = uiState.hasAdvancedDraft,

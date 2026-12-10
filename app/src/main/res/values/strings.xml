@@ -62,6 +62,8 @@
     <string name="play_other_level">Other level…</string>
     <string name="play_other_level_close">Close level list</string>
     <string name="play_level_average">avg %1$s</string>
+    <!-- Level of a puzzle and its path score: how much work the solve takes. -->
+    <string name="level_with_path_score">%1$s · score %2$d</string>
     <string name="play_custom_game_detail">Enter or paste a puzzle</string>
     <string name="history_empty">Solved games appear here.</string>
     <string name="history_solved_in">Solved in %1$s</string>
