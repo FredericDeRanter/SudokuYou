@@ -104,7 +104,8 @@ class LocalPuzzleInventory(
     companion object {
         const val MAXIMUM_STOCK_PER_DIFFICULTY = 2
         // Technique coverage, search order and the level list affect ratings, so older stock
-        // must be regenerated. Version 3: nine levels instead of four.
-        const val GENERATOR_VERSION = 3
+        // must be regenerated. Version 3: nine levels instead of four. Version 4: spread-out
+        // W-Wings moved from Annoying to Devious.
+        const val GENERATOR_VERSION = 4
     }
 }

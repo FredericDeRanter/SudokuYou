@@ -90,10 +90,12 @@ class HumanSolver(
             TurbotCraneDetector(),
             FinnedFishDetector(size = 2),
             BasicFishDetector(size = 3),
-            WWingDetector(),
+            WWingDetector(compact = true),
             EmptyRectangleDetector(),
             FinnedFishDetector(size = 3),
-            // Devious
+            // Devious. A spread-out W-Wing reports the W_WING technique, whose base level is
+            // Annoying, so it goes first here to keep the list sorted by base level.
+            WWingDetector(compact = false),
             XYWingDetector(),
             XYZWingDetector(),
             BasicFishDetector(size = 4),

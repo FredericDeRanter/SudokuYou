@@ -5,11 +5,13 @@ import com.galaxyrio.sudokusolver.domain.solver.HouseType
 import com.galaxyrio.sudokusolver.domain.solver.SolveStep
 import com.galaxyrio.sudokusolver.domain.solver.SolveTrace
 import com.galaxyrio.sudokusolver.domain.solver.TechniqueId
+import com.galaxyrio.sudokusolver.domain.solver.isCompactWWing
 
 /**
  * The level of step [stepIndex] in this trace. Two techniques depend on how they are used:
- * a hidden single is easier to see in a box than in a row or column, and a pointing move that
- * immediately gives a digit ("direct pointing") is easier than one that only clears candidates.
+ * a hidden single is easier to see in a box than in a row or column, a pointing move that
+ * immediately gives a digit ("direct pointing") is easier than one that only clears candidates,
+ * and a W-Wing within one band or stack is easier than a spread-out one.
  */
 fun SolveTrace.stepDifficulty(stepIndex: Int): Difficulty {
     val step = steps[stepIndex]
@@ -20,6 +22,14 @@ fun SolveTrace.stepDifficulty(stepIndex: Int): Difficulty {
             // Singles are always tried first, so a single right after this step was enabled by it.
             val givesDigit = steps.getOrNull(stepIndex + 1)?.placements?.isNotEmpty() == true
             if (givesDigit) Difficulty.MODERATE else Difficulty.INTRICATE
+        }
+        TechniqueId.W_WING -> {
+            val bridgeCells = step.evidence.causeCells - step.evidence.wingCells
+            if (isCompactWWing(step.evidence.wingCells, bridgeCells)) {
+                Difficulty.ANNOYING
+            } else {
+                Difficulty.DEVIOUS
+            }
         }
         else -> step.technique.baseDifficulty
     }
@@ -68,6 +78,7 @@ val TechniqueId.baseDifficulty: Difficulty
         TechniqueId.FINNED_X_WING,
         TechniqueId.SWORDFISH,
         TechniqueId.FINNED_SWORDFISH,
+        // Spread-out W-Wings are DEVIOUS; see stepDifficulty.
         TechniqueId.W_WING,
         TechniqueId.SKYSCRAPER,
         TechniqueId.TWO_STRING_KITE,

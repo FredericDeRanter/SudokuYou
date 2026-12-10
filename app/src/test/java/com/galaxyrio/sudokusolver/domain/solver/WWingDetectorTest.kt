@@ -69,6 +69,35 @@ class WWingDetectorTest {
     }
 
     @Test
+    fun theSudopediaExampleIsCompact() {
+        // Wings r5c5 and r6c3, link r5c8 = r6c8: everything in the middle band.
+        val wings = setOf(CellRef(4, 4), CellRef(5, 2))
+        val bridge = setOf(CellRef(4, 7), CellRef(5, 7))
+
+        assertTrue(isCompactWWing(wings, bridge))
+    }
+
+    @Test
+    fun aWWingAcrossBandsAndStacksOrWithAGroupedLinkIsNotCompact() {
+        // This file's fixture: wings r1c1 and r5c5 in different bands and stacks.
+        val wings = setOf(FIRST_WING, SECOND_WING)
+        assertFalse(isCompactWWing(wings, setOf(CellRef(1, 0), CellRef(1, 4))))
+
+        // Compact cells, but the link runs through three cells.
+        val bandWings = setOf(CellRef(4, 4), CellRef(5, 2))
+        val grouped = setOf(CellRef(4, 7), CellRef(5, 7), CellRef(3, 7))
+        assertFalse(isCompactWWing(bandWings, grouped))
+    }
+
+    @Test
+    fun detectorCanBeLimitedToOneShape() {
+        val spreadOut = stateWithBridge(setOf(CellRef(1, 0), CellRef(1, 4)))
+
+        assertNull(WWingDetector(compact = true).find(spreadOut))
+        assertNotNull(WWingDetector(compact = false).find(spreadOut))
+    }
+
+    @Test
     fun rejectsBridgeWithAnUnseenExtraCandidate() {
         val state = stateWithBridge(setOf(CellRef(1, 0), CellRef(1, 4), CellRef(1, 8)))
 
