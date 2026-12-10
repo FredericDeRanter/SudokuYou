@@ -488,15 +488,20 @@ private fun NewGameBar(
         }
         OutlinedButton(
             onClick = { onExpandedChange(!expanded) },
+            // Same size as the new-game button; only the outline style tells them apart.
             modifier = Modifier
                 .fillMaxWidth()
+                .height(56.dp)
                 .guideTarget(
                     target = GuideTarget.NEW_GAME,
                     label = otherLevelLabel,
                     onClick = { onExpandedChange(!expanded) },
                 ),
         ) {
-            Text(otherLevelLabel)
+            Text(
+                text = otherLevelLabel,
+                style = MaterialTheme.typography.titleMedium,
+            )
         }
     }
 }
