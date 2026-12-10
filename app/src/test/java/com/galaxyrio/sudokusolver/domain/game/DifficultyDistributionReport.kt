@@ -45,7 +45,7 @@ class DifficultyDistributionReport {
         File(outputDir, "puzzles.csv").writeText(
             buildString {
                 appendLine(
-                    "requested,seed,rated,hardest,pathScore,clues,steps," +
+                    "requested,seed,rated,meetsQuality,hardest,pathScore,clues,steps," +
                         Difficulty.entries.joinToString(",") { "${it.name.lowercase()}Steps" } +
                         ",millis,puzzle"
                 )
@@ -64,9 +64,7 @@ class DifficultyDistributionReport {
         val puzzle = result.getOrNull()
             ?: return Row(requested, seed, millis, failure = result.exceptionOrNull()?.message)
         val rating = PuzzleDifficultyEvaluator().evaluate(puzzle)
-        val levels = rating?.trace?.let { trace ->
-            trace.steps.indices.groupingBy(trace::stepDifficulty).eachCount()
-        }.orEmpty()
+        val levels = rating?.stepsByLevel.orEmpty()
         return Row(
             requested = requested,
             seed = seed,
@@ -77,6 +75,8 @@ class DifficultyDistributionReport {
             clues = puzzle.cells.count { it.value != 0 },
             steps = rating?.trace?.steps?.size,
             stepsByLevel = Difficulty.entries.map { levels[it] ?: 0 },
+            missingLevels = rating?.let(GenerationQuality::missingLevels),
+            meetsQuality = rating?.let(GenerationQuality.forDifficulty(requested)::accepts),
             grid = puzzle.toGridString(),
         )
     }
@@ -87,12 +87,17 @@ class DifficultyDistributionReport {
         rows.groupBy { it.requested }.toSortedMap().forEach { (requested, group) ->
             val ok = group.filter { it.failure == null }
             val mismatched = ok.count { it.rated != requested }
-            appendLine("== $requested (${group.size} requested, ${group.size - ok.size} failed, $mismatched mis-rated)")
+            val belowQuality = ok.count { it.meetsQuality == false }
+            appendLine(
+                "== $requested (${group.size} requested, ${group.size - ok.size} failed, " +
+                    "$mismatched mis-rated, $belowQuality below quality)"
+            )
             appendLine("  time ms     ${stats(group.map { it.millis.toInt() })}")
             appendLine("  clues       ${stats(ok.mapNotNull { it.clues })}")
             appendLine("  steps       ${stats(ok.mapNotNull { it.steps })}")
             appendLine("  pathScore   ${stats(ok.mapNotNull { it.pathScore })}")
             appendLine("  at level    ${stats(ok.map { it.stepsByLevel[requested.ordinal] })}")
+            appendLine("  missing lvl ${stats(ok.mapNotNull { it.missingLevels })}")
             appendLine("  first technique at the puzzle's level:")
             ok.groupingBy { it.hardest }.eachCount().entries
                 .sortedByDescending { it.value }
@@ -126,11 +131,14 @@ class DifficultyDistributionReport {
         val clues: Int? = null,
         val steps: Int? = null,
         val stepsByLevel: List<Int> = List(Difficulty.entries.size) { 0 },
+        val missingLevels: Int? = null,
+        val meetsQuality: Boolean? = null,
         val grid: String = "",
         val failure: String? = null,
     ) {
         fun toCsv(): String = listOf(
-            requested, seed, rated ?: "", hardest ?: "", pathScore ?: "", clues ?: "", steps ?: "",
+            requested, seed, rated ?: "", meetsQuality ?: "", hardest ?: "", pathScore ?: "",
+            clues ?: "", steps ?: "",
             *stepsByLevel.toTypedArray(), millis, grid,
         ).joinToString(",")
     }

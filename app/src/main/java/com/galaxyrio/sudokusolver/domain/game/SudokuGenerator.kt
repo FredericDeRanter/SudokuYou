@@ -15,9 +15,12 @@ class SudokuGenerator(
     /**
      * Generates a unique puzzle whose complete human-solver trace belongs to [difficulty].
      * Clue ranges only guide the digging search; they never decide the returned difficulty.
+     * Puzzles that meet the level's [GenerationQuality] are preferred; when no attempt produces
+     * one, the best puzzle at the right level is returned instead of failing.
      */
     fun generate(difficulty: Difficulty): Sudoku {
         val profile = GenerationProfile.forDifficulty(difficulty)
+        val quality = GenerationQuality.forDifficulty(difficulty)
         var best: RatedCandidate? = null
         var solution = ValidSudokuGenerator(random).generateFullGrid()
         var hittingSetConstraints = HittingSetConstraints()
@@ -68,12 +71,15 @@ class SudokuGenerator(
                         sudoku = puzzle,
                         clueCount = clueCount,
                         pathScore = rating.pathScore,
+                        meetsQuality = quality.accepts(rating),
                     )
                     val previousBest = best
                     if (previousBest == null || candidate.isBetterThan(previousBest, profile)) {
                         best = candidate
                     }
-                    if (clueCount <= profile.preferredClues) return puzzle
+                    // A thin path at the right level keeps digging: removing clues usually adds
+                    // work at the level rather than raising the level.
+                    if (candidate.meetsQuality && clueCount <= profile.preferredClues) return puzzle
                 } else if (rating == null || rating.difficulty.ordinal > difficulty.ordinal) {
                     // This removal left the requested logical envelope. Keep searching other clues
                     // from the last board that still had a complete in-range solve path.
@@ -83,9 +89,10 @@ class SudokuGenerator(
                 }
             }
 
-            best?.let { return it.sudoku }
+            best?.takeIf { it.meetsQuality }?.let { return it.sudoku }
         }
 
+        best?.let { return it.sudoku }
         error("Unable to generate a ${difficulty.name.lowercase()} puzzle with a complete trace.")
     }
 
@@ -142,8 +149,10 @@ class SudokuGenerator(
         val sudoku: Sudoku,
         val clueCount: Int,
         val pathScore: Int,
+        val meetsQuality: Boolean,
     ) {
         fun isBetterThan(other: RatedCandidate, profile: GenerationProfile): Boolean {
+            if (meetsQuality != other.meetsQuality) return meetsQuality
             val distance = abs(clueCount - profile.preferredClues)
             val otherDistance = abs(other.clueCount - profile.preferredClues)
             return distance < otherDistance ||

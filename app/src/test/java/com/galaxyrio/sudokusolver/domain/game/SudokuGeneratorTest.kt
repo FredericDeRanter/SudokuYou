@@ -12,18 +12,36 @@ class SudokuGeneratorTest {
     private val evaluator = PuzzleDifficultyEvaluator()
 
     @Test
-    fun generatedPuzzleIsRatedAtTheRequestedDifficulty() {
+    fun generatedPuzzleIsRatedAtTheRequestedDifficultyAndMeetsItsQuality() {
         Difficulty.entries.forEach { difficulty ->
             SEEDS.forEach { seed ->
                 val puzzle = SudokuGenerator(Random(seed)).generate(difficulty)
+                val rating = evaluator.evaluate(puzzle)
 
                 assertEquals(
                     "seed $seed: ${puzzle.toGridString()}",
                     difficulty,
-                    evaluator.evaluate(puzzle)?.difficulty,
+                    rating?.difficulty,
+                )
+                assertTrue(
+                    "$difficulty seed $seed: ${puzzle.toGridString()}",
+                    GenerationQuality.forDifficulty(difficulty).accepts(rating!!),
                 )
             }
         }
+    }
+
+    @Test
+    fun qualityRejectsAPathWithASingleHardStepAmongSingles() {
+        // Played on a phone as Devious: one naked pair, then two wings among fifty singles.
+        val rating = evaluator.evaluate(
+            Sudoku.fromGridString(
+                "003970010001005206065003004094000060050600000006040009000001603207000000030059000"
+            )
+        )!!
+
+        assertEquals(Difficulty.DEVIOUS, rating.difficulty)
+        assertTrue(!GenerationQuality.forDifficulty(Difficulty.DEVIOUS).accepts(rating))
     }
 
     @Test

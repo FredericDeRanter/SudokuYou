@@ -12,8 +12,10 @@ data class PuzzleRating(
     /** The technique of the first step at the puzzle's level. */
     val hardestTechnique: TechniqueId,
     val trace: SolveTrace,
-    /** Used only to prefer richer puzzles within the same level, never to cross level boundaries. */
+    /** How much work the whole solve path takes; never decides the level, only its weight within it. */
     val pathScore: Int,
+    /** Number of solve steps per level; levels without steps are absent. */
+    val stepsByLevel: Map<Difficulty, Int>,
 )
 
 /** Rates a puzzle with the exact same ordered human solver used by hints. */
@@ -35,12 +37,19 @@ class PuzzleDifficultyEvaluator(
                     trace.steps[index].evidence.inferenceGraph.nodes.size
                         .coerceAtMost(MAX_GRAPH_BONUS)
             },
+            stepsByLevel = stepLevels.groupingBy { it }.eachCount(),
         )
     }
 
-    private companion object {
-        const val MAX_GRAPH_BONUS = 20
-        val LEVEL_WEIGHTS = mapOf(
+    companion object {
+        /**
+         * Stored path scores are only comparable within one version. Bump it whenever the solver
+         * order, a technique's level or the weights below change; stored scores are then redone.
+         */
+        const val RATING_VERSION = 1
+
+        private const val MAX_GRAPH_BONUS = 20
+        private val LEVEL_WEIGHTS = mapOf(
             Difficulty.SIMPLE to 1,
             Difficulty.EASY to 1,
             Difficulty.MODERATE to 2,
