@@ -9,6 +9,8 @@ import com.galaxyrio.sudokusolver.data.GameRepository
 import com.galaxyrio.sudokusolver.domain.game.SudokuTextImporter
 import com.galaxyrio.sudokusolver.domain.game.SudokuValidator
 import com.galaxyrio.sudokusolver.domain.model.Difficulty
+import com.galaxyrio.sudokusolver.domain.model.FinishedGame
+import com.galaxyrio.sudokusolver.domain.model.puzzleKey
 import com.galaxyrio.sudokusolver.domain.model.SavedGame
 import com.galaxyrio.sudokusolver.domain.model.SudokuExportFormat
 import kotlinx.coroutines.CancellationException
@@ -17,7 +19,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -29,6 +30,11 @@ data class SavedGameSummary(
     val timeSpentSeconds: Long,
     val board: List<Int>,
     val isComplete: Boolean,
+    /** Identifies the puzzle itself, so solves of the same puzzle can be compared. */
+    val puzzleKey: String = "",
+    /** How often this puzzle was solved, and the fastest time, across all its games. */
+    val solveCount: Int = 0,
+    val bestSolveSeconds: Long? = null,
 )
 
 enum class PlayImportError {
@@ -39,6 +45,10 @@ enum class PlayImportError {
 
 data class PlayUiState(
     val savedGames: List<SavedGameSummary> = emptyList(),
+    /** Level of the latest solved game, else of the latest game started; Moderate at first. */
+    val suggestedDifficulty: Difficulty = Difficulty.MODERATE,
+    /** Average solving time per level, for levels with at least one solve. */
+    val averageSeconds: Map<Difficulty, Long> = emptyMap(),
     val isLoading: Boolean = true,
     val hasLoadError: Boolean = false,
     val hasActionError: Boolean = false,
@@ -59,13 +69,24 @@ class PlayViewModel(
 
     private val actionError = MutableStateFlow(false)
     private val importState = MutableStateFlow(ImportState())
-    private val savedGamesState = gameRepository.savedGames
-        .map { games ->
-            PlayUiState(
-                savedGames = games.map(SavedGame::asSummary),
-                isLoading = false,
-            )
-        }
+    private val savedGamesState = combine(
+        gameRepository.savedGames,
+        gameRepository.finishedGames,
+        gameRepository.statistics,
+    ) { games, finishedGames, statistics ->
+        val solvesByPuzzle = finishedGames.groupBy(FinishedGame::puzzleKey)
+        PlayUiState(
+            savedGames = games.map { game -> game.asSummary(solvesByPuzzle) },
+            suggestedDifficulty = finishedGames.maxByOrNull(FinishedGame::finishedAtEpochMillis)
+                ?.difficulty
+                ?: games.maxByOrNull(SavedGame::lastPlayedEpochMillis)?.difficulty
+                ?: Difficulty.MODERATE,
+            averageSeconds = statistics
+                .filter { it.gamesCompleted > 0 }
+                .associate { it.difficulty to it.totalCompletionTimeSeconds / it.gamesCompleted },
+            isLoading = false,
+        )
+    }
         .catch {
             emit(PlayUiState(isLoading = false, hasLoadError = true))
         }
@@ -145,9 +166,14 @@ class PlayViewModel(
     }
 }
 
-private fun SavedGame.asSummary(): SavedGameSummary {
+private fun SavedGame.asSummary(solvesByPuzzle: Map<String, List<FinishedGame>>): SavedGameSummary {
     val solvedCells = sudoku.cells.count { it.isSolved() }
+    val key = sudoku.puzzleKey()
+    val solves = solvesByPuzzle[key].orEmpty()
     return SavedGameSummary(
+        puzzleKey = key,
+        solveCount = solves.size,
+        bestSolveSeconds = solves.minOfOrNull(FinishedGame::solvingTimeSeconds),
         id = id,
         lastPlayedEpochMillis = lastPlayedEpochMillis,
         difficulty = difficulty,

@@ -1,12 +1,12 @@
 package com.galaxyrio.sudokusolver.ui.screens.play
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.SharedTransitionScope.PlaceholderSize.Companion.AnimatedSize
 import androidx.compose.animation.SharedTransitionScope.ResizeMode.Companion.RemeasureToBounds
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -21,8 +21,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -35,7 +37,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Input
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -49,24 +50,21 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FloatingActionButtonMenu
-import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ToggleFloatingActionButton
-import androidx.compose.material3.ToggleFloatingActionButtonDefaults
-import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -84,8 +82,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -95,9 +91,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -115,6 +108,7 @@ import com.galaxyrio.sudokusolver.ui.util.formatElapsedTime
 import com.galaxyrio.sudokusolver.ui.util.label
 import com.galaxyrio.sudokusolver.ui.util.titleResource
 import java.text.DateFormat
+import java.text.SimpleDateFormat
 import java.util.Date
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -129,6 +123,7 @@ fun PlayMenuRoute(
     onContinueGame: (Long) -> Unit,
     onOpenImportedGame: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    mode: GameListMode = GameListMode.PLAY,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -159,9 +154,13 @@ fun PlayMenuRoute(
         onImportGame = viewModel::importGame,
         onClearImportError = viewModel::clearImportError,
         snackbarHostState = snackbarHostState,
+        mode = mode,
         modifier = modifier,
     )
 }
+
+/** The Play screen shows games in progress; History shows solved games. */
+enum class GameListMode { PLAY, HISTORY }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
@@ -178,8 +177,10 @@ fun PlayMenuScreen(
     onClearImportError: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
+    mode: GameListMode = GameListMode.PLAY,
 ) {
     var selectedGameIds by rememberSaveable { mutableStateOf(emptyList<Long>()) }
+    // Whether "Other level…" has unfolded the list of levels.
     var isFabMenuExpanded by rememberSaveable { mutableStateOf(false) }
     val usageGuide = LocalUsageGuide.current
     var isImportSheetVisible by rememberSaveable { mutableStateOf(false) }
@@ -201,7 +202,7 @@ fun PlayMenuScreen(
         selectedGameIds = selectedGameIds.filter { it in availableIds }
     }
     LaunchedEffect(usageGuide?.runId) {
-        if (usageGuide?.isHomeGuide == true) {
+        if (mode == GameListMode.PLAY && usageGuide?.isHomeGuide == true) {
             selectedGameIds = emptyList()
             isFabMenuExpanded = usageGuide.step == GuideStep.DIFFICULTY
         }
@@ -248,7 +249,9 @@ fun PlayMenuScreen(
                                 selectedGameIds.size,
                             )
                         } else {
-                            stringResource(R.string.play_title)
+                            stringResource(
+                                if (mode == GameListMode.PLAY) R.string.play_title else R.string.nav_history,
+                            )
                         },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -291,6 +294,17 @@ fun PlayMenuScreen(
                                 contentDescription = stringResource(R.string.play_select_all_games),
                             )
                         }
+                        IconButton(
+                            onClick = {
+                                onDeleteGames(selectedGameIds.toSet())
+                                selectedGameIds = emptyList()
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = stringResource(R.string.play_delete_selected),
+                            )
+                        }
                     } else {
                         IconButton(onClick = onOpenSettings) {
                             Icon(
@@ -302,35 +316,31 @@ fun PlayMenuScreen(
                 },
             )
         },
-        floatingActionButton = {
-            PlayFabMenu(
-                expanded = isFabMenuExpanded && !isSelectionMode,
-                isSelectionMode = isSelectionMode,
-                onExpandedChange = {
-                    isFabMenuExpanded = it
-                    usageGuide?.onFabExpanded(it)
-                },
-                onDelete = {
-                    onDeleteGames(selectedGameIds.toSet())
-                    selectedGameIds = emptyList()
-                },
-                onCustomGame = {
-                    isFabMenuExpanded = false
-                    onClearImportError()
-                    isImportSheetVisible = true
-                },
-                onStartGame = { difficulty ->
-                    isFabMenuExpanded = false
-                    usageGuide?.onGameStarted()
-                    onStartGame(difficulty)
-                },
-                modifier = Modifier
-                    .offset(x = 16.dp, y = 16.dp)
-                    .guideTarget(GuideTarget.DIFFICULTIES)
-                    .onGloballyPositioned { coordinates ->
+        bottomBar = {
+            if (mode == GameListMode.PLAY && !isSelectionMode && !uiState.isLoading) {
+                NewGameBar(
+                    suggestedDifficulty = uiState.suggestedDifficulty,
+                    averageSeconds = uiState.averageSeconds,
+                    expanded = isFabMenuExpanded,
+                    onExpandedChange = {
+                        isFabMenuExpanded = it
+                        usageGuide?.onFabExpanded(it)
+                    },
+                    onCustomGame = {
+                        isFabMenuExpanded = false
+                        onClearImportError()
+                        isImportSheetVisible = true
+                    },
+                    onStartGame = { difficulty ->
+                        isFabMenuExpanded = false
+                        usageGuide?.onGameStarted()
+                        onStartGame(difficulty)
+                    },
+                    modifier = Modifier.onGloballyPositioned { coordinates ->
                         fabMenuBoundsInWindow = coordinates.boundsInWindow()
                     },
-            )
+                )
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
@@ -363,8 +373,8 @@ fun PlayMenuScreen(
 
             else -> {
                 SavedGamesList(
-                    recentGames = recentGames,
-                    completedGames = completedGames,
+                    games = if (mode == GameListMode.PLAY) recentGames else completedGames,
+                    mode = mode,
                     selectedGameIds = selectedGameIds.toSet(),
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
@@ -401,144 +411,177 @@ fun PlayMenuScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * The bottom of the Play screen: a button for a new game at [suggestedDifficulty], and "Other
+ * level…", which unfolds every level (with your average time there) and a custom puzzle above
+ * the buttons. The list stays in this window, unlike a bottom sheet, so the first-run guide can
+ * point into it.
+ */
 @Composable
-private fun PlayFabMenu(
+private fun NewGameBar(
+    suggestedDifficulty: Difficulty,
+    averageSeconds: Map<Difficulty, Long>,
     expanded: Boolean,
-    isSelectionMode: Boolean,
     onExpandedChange: (Boolean) -> Unit,
-    onDelete: () -> Unit,
     onCustomGame: () -> Unit,
     onStartGame: (Difficulty) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val expandedDescription = stringResource(R.string.play_fab_menu_expanded)
-    val collapsedDescription = stringResource(R.string.play_fab_menu_collapsed)
-    val deleteDescription = stringResource(R.string.play_delete_selected)
-    val defaultContainerColor = ToggleFloatingActionButtonDefaults.containerColor()
-    val defaultIconColor = ToggleFloatingActionButtonDefaults.iconColor()
-    val errorContainerColor = MaterialTheme.colorScheme.errorContainer
-    val errorContentColor = MaterialTheme.colorScheme.onErrorContainer
-    val selectionProgress by animateFloatAsState(
-        targetValue = if (isSelectionMode) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "play_fab_selection_progress",
+    val otherLevelLabel = stringResource(
+        if (expanded) R.string.play_other_level_close else R.string.play_other_level,
     )
-
-    FloatingActionButtonMenu(
-        modifier = modifier,
-        expanded = expanded,
-        button = {
-            ToggleFloatingActionButton(
-                checked = expanded,
-                onCheckedChange = { checked ->
-                    if (isSelectionMode) onDelete() else onExpandedChange(checked)
-                },
-                containerColor = { checkedProgress ->
-                    lerp(
-                        start = defaultContainerColor(checkedProgress),
-                        stop = errorContainerColor,
-                        fraction = selectionProgress,
-                    )
-                },
-                modifier = Modifier.guideTarget(
-                    target = GuideTarget.NEW_GAME,
-                    label = if (expanded) expandedDescription else collapsedDescription,
-                    onClick = { onExpandedChange(!expanded) },
-                ).semantics {
-                    contentDescription = when {
-                        isSelectionMode -> deleteDescription
-                        expanded -> expandedDescription
-                        else -> collapsedDescription
-                    }
-                    stateDescription = when {
-                        isSelectionMode -> deleteDescription
-                        expanded -> expandedDescription
-                        else -> collapsedDescription
-                    }
-                },
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        AnimatedVisibility(visible = expanded) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceBright,
+                shape = MaterialTheme.shapes.large,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .guideTarget(GuideTarget.DIFFICULTIES),
             ) {
-                val animatedIconColor: (Float) -> Color = { progress ->
-                    lerp(
-                        start = defaultIconColor(progress),
-                        stop = errorContentColor,
-                        fraction = selectionProgress,
-                    )
-                }
-                Box(contentAlignment = Alignment.Center) {
-                    // Add and Close are the same cross rotated by 45 degrees. Keeping one vector
-                    // makes the change continuous instead of swapping icons halfway through the
-                    // official Toggle FAB animation.
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .animateIcon(
-                                checkedProgress = { checkedProgress },
-                                color = animatedIconColor,
-                            )
-                            .graphicsLayer {
-                                rotationZ = FabCloseRotationDegrees * checkedProgress
-                                alpha = 1f - selectionProgress
-                                val scale = 1f - FabSelectionIconScaleDelta * selectionProgress
-                                scaleX = scale
-                                scaleY = scale
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 460.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 6.dp),
+                ) {
+                    Difficulty.entries.forEachIndexed { index, difficulty ->
+                        LevelRow(
+                            number = (index + 1).toString(),
+                            label = difficulty.label(),
+                            detail = averageSeconds[difficulty]?.let {
+                                stringResource(R.string.play_level_average, compactTime(it))
                             },
-                    )
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .animateIcon(
-                                checkedProgress = { checkedProgress },
-                                color = animatedIconColor,
-                            )
-                            .graphicsLayer {
-                                alpha = selectionProgress
-                                val scale = 1f -
-                                    FabSelectionIconScaleDelta * (1f - selectionProgress)
-                                scaleX = scale
-                                scaleY = scale
-                            },
+                            onClick = { onStartGame(difficulty) },
+                            modifier = Modifier.guideTarget(
+                                target = GuideTarget.difficulty(difficulty),
+                                label = difficulty.label(),
+                                onClick = { onStartGame(difficulty) },
+                            ),
+                        )
+                    }
+                    LevelRow(
+                        number = null,
+                        label = stringResource(R.string.play_custom_game),
+                        detail = stringResource(R.string.play_custom_game_detail),
+                        onClick = onCustomGame,
                     )
                 }
             }
-        },
-    ) {
-        FloatingActionButtonMenuItem(
-            onClick = onCustomGame,
-            icon = {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Input,
-                    contentDescription = null,
-                )
-            },
-            text = { Text(stringResource(R.string.play_custom_game)) },
-        )
-        Difficulty.entries.forEachIndexed { index, difficulty ->
-            FloatingActionButtonMenuItem(
-                onClick = { onStartGame(difficulty) },
-                modifier = Modifier.guideTarget(
-                    target = GuideTarget.difficulty(difficulty),
-                    label = difficulty.label(),
-                    onClick = { onStartGame(difficulty) },
-                ),
-                icon = { DifficultyLevelIcon(level = index + 1) },
-                text = { Text(difficulty.label()) },
+        }
+        Button(
+            onClick = { onStartGame(suggestedDifficulty) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.play_new_level_game, suggestedDifficulty.label()),
+                style = MaterialTheme.typography.titleMedium,
             )
+        }
+        OutlinedButton(
+            onClick = { onExpandedChange(!expanded) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .guideTarget(
+                    target = GuideTarget.NEW_GAME,
+                    label = otherLevelLabel,
+                    onClick = { onExpandedChange(!expanded) },
+                ),
+        ) {
+            Text(otherLevelLabel)
         }
     }
 }
 
-/** The level's position on the scale, 1 being the easiest; the label next to it names it. */
+/** "4:05" or "1:02:30": shorter than the game clock's "00:04:05" for the level list. */
+private fun compactTime(totalSeconds: Long): String {
+    val hours = totalSeconds / 3600
+    val minutes = totalSeconds % 3600 / 60
+    val seconds = totalSeconds % 60
+    return if (hours > 0) {
+        "%d:%02d:%02d".format(hours, minutes, seconds)
+    } else {
+        "%d:%02d".format(minutes, seconds)
+    }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(widthDp = 360, heightDp = 640)
 @Composable
-private fun DifficultyLevelIcon(level: Int) {
-    Text(
-        text = level.toString(),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.clearAndSetSemantics {},
-    )
+private fun NewGameBarExpandedPreview() {
+    com.galaxyrio.sudokusolver.ui.theme.SudokuYouTheme(dynamicColor = false) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+            Box(contentAlignment = Alignment.BottomCenter) {
+                NewGameBar(
+                    suggestedDifficulty = Difficulty.DEVIOUS,
+                    averageSeconds = mapOf(
+                        Difficulty.EASY to 245L,
+                        Difficulty.MODERATE to 380L,
+                        Difficulty.DEVIOUS to 1_310L,
+                    ),
+                    expanded = true,
+                    onExpandedChange = {},
+                    onCustomGame = {},
+                    onStartGame = {},
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LevelRow(
+    number: String?,
+    label: String,
+    detail: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Box(modifier = Modifier.width(32.dp), contentAlignment = Alignment.CenterStart) {
+            if (number != null) {
+                Text(
+                    text = number,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Input,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        if (detail != null) {
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -659,8 +702,8 @@ private fun ImportPuzzleBottomSheet(
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun SavedGamesList(
-    recentGames: List<SavedGameSummary>,
-    completedGames: List<SavedGameSummary>,
+    games: List<SavedGameSummary>,
+    mode: GameListMode,
     selectedGameIds: Set<Long>,
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
@@ -669,47 +712,52 @@ private fun SavedGamesList(
     onGameLongClick: (Long) -> Unit,
     contentPadding: PaddingValues,
 ) {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    // History is grouped by month, newest first; Play is one "Continue" list.
+    val sections: List<Pair<String, List<SavedGameSummary>>> = if (mode == GameListMode.PLAY) {
+        listOf(stringResource(R.string.play_continue) to games)
+    } else {
+        val monthFormat = remember(locale) { SimpleDateFormat("LLLL yyyy", locale) }
+        remember(games, monthFormat) {
+            games.groupBy { monthFormat.format(Date(it.lastPlayedEpochMillis)) }.toList()
+        }
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = 16.dp,
             top = contentPadding.calculateTopPadding(),
             end = 16.dp,
-            bottom = contentPadding.calculateBottomPadding() + 88.dp,
+            bottom = contentPadding.calculateBottomPadding() + 16.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
-        item(key = "recent_heading") {
-            GamesSectionHeading(
-                text = stringResource(R.string.play_recent_games),
-                topPadding = 16.dp,
-            )
-        }
-
-        if (recentGames.isEmpty()) {
-            item(key = "empty_recent") {
-                EmptyGamesIllustration(onClick = onEmptyStateClick)
+        if (games.isEmpty()) {
+            item(key = "empty") {
+                EmptyGamesIllustration(
+                    text = stringResource(
+                        if (mode == GameListMode.PLAY) {
+                            R.string.play_empty_instruction
+                        } else {
+                            R.string.history_empty
+                        }
+                    ),
+                    onClick = onEmptyStateClick.takeIf { mode == GameListMode.PLAY },
+                )
             }
-        } else {
-            savedGameItems(
-                games = recentGames,
-                selectedGameIds = selectedGameIds,
-                sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = animatedVisibilityScope,
-                onGameClick = onGameClick,
-                onGameLongClick = onGameLongClick,
-            )
         }
-
-        if (completedGames.isNotEmpty()) {
-            item(key = "completed_heading") {
+        sections.forEachIndexed { sectionIndex, (title, sectionGames) ->
+            if (sectionGames.isEmpty()) return@forEachIndexed
+            item(key = "heading_$title") {
                 GamesSectionHeading(
-                    text = stringResource(R.string.play_completed_games),
-                    topPadding = 28.dp,
+                    text = title,
+                    topPadding = if (sectionIndex == 0) 16.dp else 28.dp,
                 )
             }
             savedGameItems(
-                games = completedGames,
+                games = sectionGames,
+                showSolveTime = mode == GameListMode.HISTORY,
                 selectedGameIds = selectedGameIds,
                 sharedTransitionScope = sharedTransitionScope,
                 animatedVisibilityScope = animatedVisibilityScope,
@@ -723,6 +771,7 @@ private fun SavedGamesList(
 @OptIn(ExperimentalSharedTransitionApi::class)
 private fun androidx.compose.foundation.lazy.LazyListScope.savedGameItems(
     games: List<SavedGameSummary>,
+    showSolveTime: Boolean,
     selectedGameIds: Set<Long>,
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
@@ -737,6 +786,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.savedGameItems(
             game = game,
             index = index,
             count = games.size,
+            showSolveTime = showSolveTime,
             isSelected = game.id in selectedGameIds,
             sharedTransitionScope = sharedTransitionScope,
             animatedVisibilityScope = animatedVisibilityScope,
@@ -765,6 +815,7 @@ private fun SavedGameItem(
     game: SavedGameSummary,
     index: Int,
     count: Int,
+    showSolveTime: Boolean,
     isSelected: Boolean,
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
@@ -773,11 +824,22 @@ private fun SavedGameItem(
 ) {
     val date = formatDate(game.lastPlayedEpochMillis)
     val selectionLabel = stringResource(R.string.play_select_game)
-    val numbersLeft = pluralStringResource(
-        R.plurals.play_numbers_left,
-        game.emptyCells,
-        game.emptyCells,
-    )
+    // History: how long this solve took, and the best on the puzzle once it was solved twice.
+    val details = if (showSolveTime) {
+        val solved = stringResource(R.string.history_solved_in, formatElapsedTime(game.timeSpentSeconds))
+        val best = game.bestSolveSeconds
+        if (game.solveCount > 1 && best != null) {
+            solved + " · " + stringResource(R.string.history_best_on_puzzle, formatElapsedTime(best))
+        } else {
+            solved
+        }
+    } else {
+        formatElapsedTime(game.timeSpentSeconds) + " · " + pluralStringResource(
+            R.plurals.play_numbers_left,
+            game.emptyCells,
+            game.emptyCells,
+        )
+    }
 
     with(sharedTransitionScope) {
         SegmentedListItem(
@@ -799,8 +861,7 @@ private fun SavedGameItem(
             },
             supportingContent = {
                 Text(
-                    text = "${game.difficulty.label()}\n" +
-                        "${formatElapsedTime(game.timeSpentSeconds)} · $numbersLeft",
+                    text = "${game.difficulty.label()}\n$details",
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -846,23 +907,26 @@ private fun SavedGameItem(
     }
 }
 
+/** [onClick] is null when tapping the illustration has nothing to offer. */
 @Composable
 private fun EmptyGamesIllustration(
-    onClick: () -> Unit,
+    text: String,
+    onClick: (() -> Unit)?,
 ) {
     val primary = MaterialTheme.colorScheme.primary
     val primaryContainer = MaterialTheme.colorScheme.primaryContainer
     val secondaryContainer = MaterialTheme.colorScheme.secondaryContainer
     val tertiaryContainer = MaterialTheme.colorScheme.tertiaryContainer
     val surface = MaterialTheme.colorScheme.surfaceBright
-    val actionDescription = stringResource(R.string.play_empty_instruction)
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = actionDescription, onClick = onClick)
+            .then(
+                if (onClick != null) Modifier.clickable(onClickLabel = text, onClick = onClick) else Modifier
+            )
             .padding(vertical = 20.dp),
     ) {
         Canvas(modifier = Modifier.size(width = 184.dp, height = 132.dp)) {
@@ -929,7 +993,7 @@ private fun EmptyGamesIllustration(
             )
         }
         Text(
-            text = actionDescription,
+            text = text,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -1018,5 +1082,3 @@ private fun List<Long>.toggle(value: Long): List<Long> =
     if (value in this) this - value else this + value
 
 private const val SudokuGridSize = 9
-private const val FabCloseRotationDegrees = 45f
-private const val FabSelectionIconScaleDelta = 0.2f

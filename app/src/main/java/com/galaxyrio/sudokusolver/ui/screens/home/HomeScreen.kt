@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuOpen
 import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.outlined.Analytics
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -41,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.galaxyrio.sudokusolver.R
 import com.galaxyrio.sudokusolver.domain.model.Difficulty
+import com.galaxyrio.sudokusolver.ui.screens.play.GameListMode
 import com.galaxyrio.sudokusolver.ui.screens.play.PlayMenuRoute
 import com.galaxyrio.sudokusolver.ui.screens.play.PlayViewModel
 import com.galaxyrio.sudokusolver.ui.screens.statistics.StatisticsRoute
@@ -95,6 +98,19 @@ fun HomeScreen(
                         onStartGame = onStartGame,
                         onContinueGame = onContinueGame,
                         onOpenImportedGame = onOpenImportedGame,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+
+                    HomeSection.HISTORY -> PlayMenuRoute(
+                        sharedTransitionScope = sharedTransitionScope,
+                        animatedVisibilityScope = animatedVisibilityScope,
+                        viewModel = playViewModel,
+                        onOpenNavigation = openNavigation,
+                        onOpenSettings = onOpenSettings,
+                        onStartGame = onStartGame,
+                        onContinueGame = onContinueGame,
+                        onOpenImportedGame = onOpenImportedGame,
+                        mode = GameListMode.HISTORY,
                         modifier = Modifier.fillMaxSize(),
                     )
 
@@ -182,6 +198,11 @@ private enum class HomeSection(
         R.string.nav_play,
         Icons.Filled.SportsEsports,
         Icons.Outlined.SportsEsports,
+    ),
+    HISTORY(
+        R.string.nav_history,
+        Icons.Filled.History,
+        Icons.Outlined.History,
     ),
     TUTORIAL(
         R.string.nav_tutorial,

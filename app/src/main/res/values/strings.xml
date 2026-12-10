@@ -6,6 +6,7 @@
     <string name="nav_play">Play</string>
     <string name="nav_tutorial">Tutorial</string>
     <string name="nav_statistics">Statistics</string>
+    <string name="nav_history">History</string>
     <string name="nav_settings">Settings</string>
     <string name="nav_open_menu">Open navigation menu</string>
     <string name="nav_close_menu">Close navigation menu</string>
@@ -55,7 +56,16 @@
     <string name="play_title">Sudoku</string>
     <string name="play_recent_games">Recent games</string>
     <string name="play_completed_games">Completed games</string>
-    <string name="play_empty_instruction">Tap + to start a game</string>
+    <string name="play_empty_instruction">No games in progress. Start one below.</string>
+    <string name="play_continue">Continue</string>
+    <string name="play_new_level_game">New %1$s game</string>
+    <string name="play_other_level">Other level…</string>
+    <string name="play_other_level_close">Close level list</string>
+    <string name="play_level_average">avg %1$s</string>
+    <string name="play_custom_game_detail">Enter or paste a puzzle</string>
+    <string name="history_empty">Solved games appear here.</string>
+    <string name="history_solved_in">Solved in %1$s</string>
+    <string name="history_best_on_puzzle">best on this puzzle %1$s</string>
     <string name="play_custom_game">Custom</string>
     <string name="play_fab_menu_expanded">Close new game menu</string>
     <string name="play_fab_menu_collapsed">Open new game menu</string>

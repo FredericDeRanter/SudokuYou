@@ -6,6 +6,7 @@
     <string name="nav_play">游玩</string>
     <string name="nav_tutorial">教程</string>
     <string name="nav_statistics">统计</string>
+    <string name="nav_history">历史</string>
     <string name="nav_settings">设置</string>
     <string name="nav_open_menu">打开导航菜单</string>
     <string name="nav_close_menu">关闭导航菜单</string>
@@ -55,7 +56,16 @@
     <string name="play_title">数独</string>
     <string name="play_recent_games">最近对局</string>
     <string name="play_completed_games">已完成对局</string>
-    <string name="play_empty_instruction">点击 + 开始对局</string>
+    <string name="play_empty_instruction">没有进行中的对局，请在下方开始新对局。</string>
+    <string name="play_continue">继续</string>
+    <string name="play_new_level_game">新的%1$s对局</string>
+    <string name="play_other_level">其他难度…</string>
+    <string name="play_other_level_close">收起难度列表</string>
+    <string name="play_level_average">平均 %1$s</string>
+    <string name="play_custom_game_detail">输入或粘贴题目</string>
+    <string name="history_empty">已完成的对局会显示在这里。</string>
+    <string name="history_solved_in">用时 %1$s</string>
+    <string name="history_best_on_puzzle">本题最佳 %1$s</string>
     <string name="play_custom_game">自定义</string>
     <string name="play_fab_menu_expanded">关闭新对局菜单</string>
     <string name="play_fab_menu_collapsed">打开新对局菜单</string>
