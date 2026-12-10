@@ -17,6 +17,7 @@ import com.galaxyrio.sudokusolver.domain.game.HintIssueDetector
 import com.galaxyrio.sudokusolver.domain.game.PuzzleSolutionResolver
 import com.galaxyrio.sudokusolver.domain.game.SudokuValidator
 import com.galaxyrio.sudokusolver.domain.game.SudokuTextExporter
+import com.galaxyrio.sudokusolver.domain.game.newlyCompletedCells
 import com.galaxyrio.sudokusolver.domain.model.AdvancedNoteColor
 import com.galaxyrio.sudokusolver.domain.model.AdvancedNoteEndpoint
 import com.galaxyrio.sudokusolver.domain.model.AdvancedNoteLine
@@ -57,6 +58,15 @@ enum class AdvancedInputTool {
     SOLID_LINE,
     DASHED_LINE,
 }
+
+/**
+ * Cells to light up briefly because a move just completed their row, column, box or digit.
+ * [id] grows with every new completion, so the board replays the animation only once per move.
+ */
+data class CompletionFlash(
+    val cells: Set<Int>,
+    val id: Long,
+)
 
 data class GameUiState(
     val isLoading: Boolean = true,
@@ -99,6 +109,7 @@ data class GameUiState(
     val isHintDetailsRevealed: Boolean = false,
     val immediateHintRequestId: Long = 0,
     val hasPersistenceError: Boolean = false,
+    val completionFlash: CompletionFlash? = null,
 ) {
     /** Quick write applies unless advanced note mode (AN) has taken over the digit keys. */
     val isQuickWriteActive: Boolean
@@ -1134,9 +1145,15 @@ class GameViewModel(
         history.addLast(previousState.sudoku)
         redoHistory.clear()
         val isComplete = SudokuValidator.isSolved(newSudoku)
+        val completedCells = newlyCompletedCells(previousState.sudoku, newSudoku)
 
         mutableUiState.update {
             it.copy(
+                completionFlash = if (completedCells.isEmpty()) {
+                    it.completionFlash
+                } else {
+                    CompletionFlash(completedCells, (it.completionFlash?.id ?: 0) + 1)
+                },
                 sudoku = newSudoku,
                 canUndo = history.isNotEmpty() && !isComplete,
                 canRedo = false,

@@ -1390,6 +1390,8 @@ private fun GameBoard(
         correctionCandidates = correctionCandidates,
         onBoardBoundsChanged = onBoardBoundsChanged.takeIf { isHintVisible },
         config = boardConfig,
+        flashCells = uiState.completionFlash?.cells.orEmpty(),
+        flashId = uiState.completionFlash?.id ?: 0,
         modifier = modifier,
     )
 }

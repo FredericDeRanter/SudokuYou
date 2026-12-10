@@ -80,6 +80,9 @@ fun SudokuBoard(
     config: BoardConfig = BoardConfig(),
     readOnly: Boolean = false,
     onCellLongClick: ((row: Int, col: Int) -> Unit)? = null,
+    /** Cells lit up for a moment when [flashId] changes; see [CompletionFlashCanvas]. */
+    flashCells: Set<Int> = emptySet(),
+    flashId: Long = 0,
 ) {
     val thickLine = 2.dp
     val thinLine = 0.6.dp
@@ -220,6 +223,12 @@ fun SudokuBoard(
                 }
             }
         }
+
+        CompletionFlashCanvas(
+            cells = flashCells,
+            flashId = flashId,
+            modifier = Modifier.fillMaxSize(),
+        )
 
         if (advancedNotes != null) {
             AdvancedNotesOverlayCanvas(
